@@ -12,6 +12,25 @@
 #include <sys/socket.h>
 #include <sys/un.h>
 
+// Relocates *fd above minFd (with FD_CLOEXEC) so posix_spawn_file_actions_adddup2 and
+// posix_spawn_file_actions_addclose on parent pipe endpoints never collide with or close
+// forwarded child descriptors (STDIN=0, STDOUT=1, STDERR=2, APT::Status-Fd=5, APT::Keep-Fds=6).
+static inline int pkgRelocateFdAbove(int* fd, int minFd) {
+  if (!fd || *fd < 0 || *fd > minFd) return 0;
+  int moved = fcntl(*fd, F_DUPFD_CLOEXEC, minFd + 1);
+  if (moved < 0) return -1;
+  close(*fd);
+  *fd = moved;
+  return 0;
+}
+
+static inline int pkgRelocatePipeAbove(int p[2], int minFd) {
+  if (!p) return 0;
+  if (pkgRelocateFdAbove(&p[0], minFd) != 0) return -1;
+  if (pkgRelocateFdAbove(&p[1], minFd) != 0) return -1;
+  return 0;
+}
+
 extern int proc_pidpath(int pid, void* buffer, uint32_t buffersize);
 extern int proc_pidinfo(int pid, int flavor, uint64_t arg, void* buffer, int buffersize);
 extern int proc_listpids(uint32_t type, uint32_t typeinfo, void* buffer, int buffersize);
@@ -20,7 +39,7 @@ static void ensureManagedHelpers(void) {
   if (!realDirectory(@"/private/var/jb")) return;
   NSMutableDictionary<NSString*, id>* cache = [NSMutableDictionary dictionary];
   JBSignBinary signFn = ^enum AdhocSignResult(NSString* p, NSMutableDictionary<NSString*, id>* c) {
-    return signBinary(p, c, NO);
+    return signBinary(p, c, NO, nil, nil, NULL, NULL);
   };
   static NSString* const kHelpers[] = {
       @"/private/var/jb/usr/bin/sbreload",
