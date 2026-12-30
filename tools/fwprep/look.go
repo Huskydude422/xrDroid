@@ -14,9 +14,10 @@ import (
 	"golang.org/x/sys/unix"
 )
 
-// The looks iOS still has the code of behind its feature flags (/System/Library/FeatureFlags):
-// the one from before Liquid Glass, and the tables from before iOS 15. A flag is turned off in
-// the Data volume's overrides, where FeatureFlags reads it before the firmware's own value.
+// The older looks iOS still has the code of: the one from before Liquid Glass, and the lists from
+// before iOS 15. Both are behind feature flags (/System/Library/FeatureFlags), turned off in the
+// Data volume's overrides, which FeatureFlags reads before the firmware's own value. What the
+// flags no longer reach takes a few words of the shared cache (cache.go: oldLists, noGlassHome).
 
 // featureFlagsDir holds the overrides, a file for each domain.
 const featureFlagsDir = "private/var/preferences/FeatureFlags/Domain"
@@ -40,12 +41,39 @@ var solariumFlags = map[string][]string{
 	"SwiftMedia":         {"glassControls"},
 }
 
-// tableFlags are the tables of iOS 15 and later.
-var tableFlags = map[string][]string{"UIKit": {"ui_consistency"}}
+// tableFlags are the inset lists of iOS 15 and later. By iOS 27 only a few screens still ask.
+var tableFlags = map[string][]string{
+	"PreferencesFramework": {"inset_table_style_enabled"},
+	"UIKit":                {"ui_consistency"},
+}
 
 // syncLook turns the flags of the looks asked for off, and back on those an earlier start of
 // this turned off that are asked for no more.
 func syncLook(root string, noSolarium, oldTables bool) error {
+	// Before the flags: without its patches SpringBoard is not to lose Liquid Glass.
+	if err := syncLookPatches(root, noSolarium, oldTables); err != nil {
+		return err
+	}
+	return syncLookFlags(root, noSolarium, oldTables)
+}
+
+// syncLookPatches puts the looks' files beside the cache, for ikernel, or takes them away.
+func syncLookPatches(root string, noSolarium, oldTables bool) error {
+	dir := filepath.Join(root, "private/preboot/Cryptexes/OS", iosCacheDir)
+	var failed error
+	for name, on := range map[string]bool{lookHomeFile: noSolarium, lookFile: oldTables} {
+		var err error
+		if on {
+			err = saveCPUFile(filepath.Join(dir, cacheMainIn(dir)), dir, phoneCacheUUID, name)
+		} else if err = os.Remove(filepath.Join(dir, name)); os.IsNotExist(err) {
+			err = nil
+		}
+		failed = errors.Join(failed, err)
+	}
+	return failed
+}
+
+func syncLookFlags(root string, noSolarium, oldTables bool) error {
 	guest, err := os.OpenRoot(root)
 	if err != nil {
 		return err

@@ -32,10 +32,10 @@ func flagOff(doc map[string]any, name string) bool {
 	return set && !enabled
 }
 
-func TestSyncLook(t *testing.T) {
+func TestSyncLookFlags(t *testing.T) {
 	root := t.TempDir()
 	// Nothing asked for, nothing left behind.
-	if err := syncLook(root, false, false); err != nil {
+	if err := syncLookFlags(root, false, false); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := os.Stat(filepath.Join(root, "private")); !os.IsNotExist(err) {
@@ -53,7 +53,7 @@ func TestSyncLook(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(dir, "UIKit.plist"), own, 0644); err != nil {
 		t.Fatal(err)
 	}
-	if err := syncLook(root, true, true); err != nil {
+	if err := syncLookFlags(root, true, true); err != nil {
 		t.Fatal(err)
 	}
 	for domain, names := range solariumFlags {
@@ -64,21 +64,21 @@ func TestSyncLook(t *testing.T) {
 			}
 		}
 	}
-	if !flagOff(readFlags(t, root, "UIKit"), tableFlags["UIKit"][0]) {
+	if !flagOff(readFlags(t, root, "UIKit"), "ui_consistency") {
 		t.Error("the tables' flag is not off")
 	}
 	// One look off again leaves the other.
-	if err := syncLook(root, false, true); err != nil {
+	if err := syncLookFlags(root, false, true); err != nil {
 		t.Fatal(err)
 	}
 	uikit := readFlags(t, root, "UIKit")
-	if !flagOff(uikit, tableFlags["UIKit"][0]) || uikit["keyboard_solarium_feedback"] != nil {
+	if !flagOff(uikit, "ui_consistency") || uikit["keyboard_solarium_feedback"] != nil {
 		t.Errorf("UIKit's flags after Liquid Glass came back: %v", uikit)
 	}
 	if doc := readFlags(t, root, "SwiftUI"); doc != nil {
 		t.Errorf("SwiftUI's overrides are still there: %v", doc)
 	}
-	if err := syncLook(root, false, false); err != nil {
+	if err := syncLookFlags(root, false, false); err != nil {
 		t.Fatal(err)
 	}
 	uikit = readFlags(t, root, "UIKit")
@@ -90,7 +90,7 @@ func TestSyncLook(t *testing.T) {
 	}
 }
 
-func TestSyncLookKeepsForeignOff(t *testing.T) {
+func TestSyncLookFlagsKeepsForeignOff(t *testing.T) {
 	root := t.TempDir()
 	dir := filepath.Join(root, featureFlagsDir)
 	if err := os.MkdirAll(dir, 0755); err != nil {
@@ -103,10 +103,41 @@ func TestSyncLookKeepsForeignOff(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(dir, "SwiftUI.plist"), raw, 0644); err != nil {
 		t.Fatal(err)
 	}
-	if err := syncLook(root, false, false); err != nil {
+	if err := syncLookFlags(root, false, false); err != nil {
 		t.Fatal(err)
 	}
 	if !flagOff(readFlags(t, root, "SwiftUI"), "Solarium") {
 		t.Error("an override made by something else was removed")
+	}
+}
+
+// Without its patches SpringBoard has no dock or Control Center to show once Liquid Glass is off.
+func TestSyncLookNeedsPatches(t *testing.T) {
+	root := t.TempDir()
+	if err := syncLook(root, false, false); err != nil {
+		t.Fatal(err)
+	}
+	if syncLook(root, true, false) == nil {
+		t.Fatal("a root without the shared cache took the look")
+	}
+	if doc := readFlags(t, root, "SwiftUI"); doc != nil {
+		t.Errorf("the flags were turned off all the same: %v", doc)
+	}
+	dir := filepath.Join(root, "private/preboot/Cryptexes/OS", iosCacheDir)
+	if err := os.MkdirAll(dir, 0755); err != nil {
+		t.Fatal(err)
+	}
+	for _, name := range []string{lookFile, lookHomeFile} {
+		if err := os.WriteFile(filepath.Join(dir, name), []byte("end\n"), 0644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := syncLook(root, false, false); err != nil {
+		t.Fatal(err)
+	}
+	for _, name := range []string{lookFile, lookHomeFile} {
+		if _, err := os.Stat(filepath.Join(dir, name)); !os.IsNotExist(err) {
+			t.Errorf("%s is still there: %v", name, err)
+		}
 	}
 }

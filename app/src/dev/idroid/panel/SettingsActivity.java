@@ -2316,13 +2316,13 @@ public final class SettingsActivity extends Activity {
         if (OlderLook.available(current)) {
             LinearLayout look = group(getString(R.string.look));
             ui.switchRow(look, getString(R.string.look_no_glass), getString(R.string.look_no_glass_detail),
-                    panelPrefs.getBoolean(OlderLook.noGlass(current), false),
+                    panelPrefs.getBoolean(OlderLook.NO_GLASS, false),
                     (button, checked) -> panelPrefs.edit()
-                            .putBoolean(OlderLook.noGlass(current), checked).apply());
+                            .putBoolean(OlderLook.NO_GLASS, checked).apply());
             ui.switchRow(look, getString(R.string.look_old_tables), getString(R.string.look_old_tables_detail),
-                    panelPrefs.getBoolean(OlderLook.oldTables(current), false),
+                    panelPrefs.getBoolean(OlderLook.OLD_TABLES, false),
                     (button, checked) -> panelPrefs.edit()
-                            .putBoolean(OlderLook.oldTables(current), checked).apply());
+                            .putBoolean(OlderLook.OLD_TABLES, checked).apply());
             ui.footer(look, getString(R.string.display_next_boot));
         }
         g = group(getString(R.string.panel_brightness));

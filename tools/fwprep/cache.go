@@ -58,6 +58,8 @@ type codePatch struct {
 	cpuApp      bool   // gate on the app's Metal device, not the window server's
 	always      bool   // apply privately on iOS with or without a GPU (alwaysFile), with cpuSubcache
 	subtype     bool   // apply privately where the device has another's artwork subtype (subtypeFile), with cpuSubcache
+	oldLists    bool   // apply privately where the lists from before iOS 15 are asked for (lookFile), with cpuSubcache
+	noGlassHome bool   // apply to SpringBoard where Liquid Glass is turned off (lookHomeFile), with cpuSubcache
 	withGPU     bool   // not a GPU disable: kept where ikernel restores a cache's list for its GPU
 	phone       bool   // only on the known phone cache, plus the known pad if alsoPad
 	alsoPad     bool   // the same target verified in padCacheUUID
@@ -85,6 +87,28 @@ func adrpAdd(pc uint64, r uint32, addr uint64) (uint32, uint32) {
 // instructions without having them here). New ones go here; `fwprep cache -patch-only` adds them to
 // a prepared cache.
 var codePatches = []codePatch{
+	// UIKitCore: the lists from before iOS 15, edge to edge, where an app asks for inset ones.
+	// -[UITableView _mappedStyle:] returns the style it is given. Return it less its half,
+	// which leaves plain (0) and grouped (1) and makes inset grouped (2) grouped:
+	// sub x0, x2, x2, lsr #1.
+	{addr: 0x184C4E358, cpuSubcache: ".01", oldLists: true, sum: "33f28cd51272cd5f256ab0ad4f8f3c0d2b53ea005438cc512bf78a29cbb53b91",
+		words: []uint32{0xCB420440}},
+	// The same for a collection view's list (SwiftUI's lists are these), in
+	// -[UICollectionLayoutListConfiguration initWithAppearance:], whose check that the appearance
+	// is a known one makes room: cmp x20, #2; csinc x20, x20, xzr, ne; mov x23, x20.
+	{addr: 0x184B76EC0, cpuSubcache: ".01", oldLists: true, sum: "fece8dc14950f45211120ba5dab9fe2ebbbd441b7ddeed62a91fad7439bb45a0",
+		words: []uint32{0xF1000A9F, 0x9A9F1694, 0xAA1403F7}},
+	// UIKitCore, in SpringBoard alone, with Liquid Glass turned off: iOS 27's dock and Control
+	// Center have no other look and are drawn solid black and white then. SpringBoard keeps
+	// Liquid Glass (_UISolariumEnabled, _UISolariumFeatureFlagEnabled) in the blurred form UIKit
+	// has for want of the glass (_UISolariumUseFallbackMaterial, an internal preference's):
+	// mov w0, #1; ret.
+	{addr: 0x18476F140, cpuSubcache: ".01", noGlassHome: true, sum: "55c02917cd893f88062ed772bb85fb3b6d100d759caf72282740645e733312f2",
+		words: []uint32{0x52800020, 0xD65F03C0}},
+	{addr: 0x1848E153C, cpuSubcache: ".01", noGlassHome: true, sum: "d137982a477b9893d5827ae052b7a4bf3b3cb7f2a91f8a0a6fccf55a0f2b8cae",
+		words: []uint32{0x52800020, 0xD65F03C0}},
+	{addr: 0x18495BB74, cpuSubcache: ".01", noGlassHome: true, sum: "fa69285c8fe99ce3eacb700ad30f117f2df9484ea328726d30ec1d955dd76bb4",
+		words: []uint32{0x52800020, 0xD65F03C0}},
 	// QuartzCore: no Metal device exists, so the window server composites in software.
 	// CA::WindowServer::AccelServer::renderer() becomes a jump to Server::sw_renderer()
 	// (the CPU renderer every server carries); render_update/render_surface take whatever
@@ -1523,6 +1547,11 @@ const alwaysFile = "idroid-always"
 // an iPhone X, or the 6th generation iPad as an iPhone, settings of the app's that a boot can change.
 const subtypeFile = "idroid-subtype"
 
+// The patches of an older look (look.go), there only while Settings asks for it: every program's,
+// and SpringBoard's own.
+const lookFile = "idroid-look"
+const lookHomeFile = "idroid-look-home"
+
 // Also runs on an existing install from fwprep job. Only read the
 // subcaches the overlay uses, and never rebase or modify them.
 func saveCPUOverlay(dir string) error {
@@ -1565,6 +1594,10 @@ func overlayFile(p codePatch) string {
 		return alwaysFile
 	case p.subtype:
 		return subtypeFile
+	case p.oldLists:
+		return lookFile
+	case p.noGlassHome:
+		return lookHomeFile
 	case p.cpuApp:
 		return cpuAppsFile
 	}
