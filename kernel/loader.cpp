@@ -50,6 +50,8 @@ namespace idroid { extern char g_exe_path[1024]; }
 
 namespace idroid::loader {
 
+bool g_cache_read_around = false;
+
 uint64_t g_exe_mh = 0;
 
 SharedCache g_cache;
@@ -349,6 +351,16 @@ static bool pread_all(int fd, void* buf, size_t len, uint64_t off) {
   return true;
 }
 
+// A miss in a file mapping makes Linux read the whole window around it (read_ahead_kb: some
+// phones set several hundred KB). The shared cache is read a page here and a page there, over
+// gigabytes, by every process: iOS 27 booting on a phone of 8 GB read 11 GB in 15 s that way,
+// and what the windows pushed out of memory was read again, each page dropped being looked up
+// in the page tables of all the processes that map it. So a miss reads its own page alone. What
+// is known to be wanted soon is still asked for ahead (MADV_WILLNEED, start_cache_prefetch).
+void advise_cache_mapping(void* p, uint64_t size) {
+  if (!g_cache_read_around) (void)madvise(p, size, MADV_RANDOM);
+}
+
 void map_cache_file(const char* host_path, bool first) {
   int fd = open(host_path, O_RDONLY | O_CLOEXEC);
   if (fd < 0) fatal("open %s: %s", host_path, strerror(errno));
@@ -384,6 +396,7 @@ void map_cache_file(const char* host_path, bool first) {
     void* r = mmap(reinterpret_cast<void*>(cm.addr), cm.size, to_host_prot(cm.init_prot),
                    MAP_PRIVATE | MAP_FIXED, fd, static_cast<off_t>(cm.file_off));
     if (r == MAP_FAILED) fatal("map %s @%#llx: %s", host_path, (unsigned long long)cm.addr, strerror(errno));
+    advise_cache_mapping(r, cm.size);
     vm::mark(cm.addr, cm.size, true);
     memobj::bump_maps_gen();
     if ((cm.init_prot & 4) && g_nexec_maps < kMaxExecMaps) {
@@ -820,6 +833,9 @@ bool emit_host_reads(TSDSites& sites, uint32_t off) {
   return true;
 }
 
+// Gaps between patched pages up to this are copied with them, for fewer VMAs (patch_tsd_branches).
+constexpr uint64_t kMaxTsdGap = 384 << 10;
+
 // fwprep's writeTSDIndex records (PC << 5 | Rd) before rewriting the MRS.
 // Validate the entire index before using any entry. An empty index is
 // authoritative too: an ordinary mov from x18 must stay a mov.
@@ -851,6 +867,17 @@ bool read_tsd_index(int dir, int map, TSDSites& sites) {
     const uint64_t pc = entry >> 5;
     if ((entry & 31) == 31 || (pc & 3) || pc < r.lo || pc + 4 > r.hi || pc <= prev) return false;
     prev = pc;
+  }
+  // Every one of these pages is read below, and copied with the gaps map_tsd_run bridges: asked
+  // for in one go, as a miss reads one page alone (advise_cache_mapping).
+  for (size_t i = 0; i < entries.size();) {
+    const uint64_t lo = vm::round_down(entries[i] >> 5);
+    uint64_t hi = lo;
+    for (; i < entries.size() && (entries[i] >> 5) <= hi + kMaxTsdGap; ++i)
+      hi = vm::round_up((entries[i] >> 5) + 4);
+    readahead::advise_willneed_chunked(lo, hi - lo, hi - lo, [](uint64_t p, uint64_t n) {
+      (void)madvise(reinterpret_cast<void*>(p), n, MADV_WILLNEED);
+    });
   }
   for (uint64_t entry : entries) {
     const uint64_t pc = entry >> 5;
@@ -916,14 +943,13 @@ void patch_tsd_branches(TSDSites& patches, vm::Range mapping) {
   // Indexed sites are sorted and confined to one executable mapping. Bridge
   // short gaps to limit the number of VMAs inherited at fork. Never copy
   // through corecrypto or across a mapping boundary.
-  constexpr uint64_t kMaxGap = 384 << 10;
   size_t pending = 0;
   for (size_t i = 0; i < patches.size();) {
     size_t j = i + 1;
     for (; j < patches.size(); ++j) {
       const uint64_t prev = vm::round_up(patches[j - 1].first + 4);
       const uint64_t next = vm::round_down(patches[j].first);
-      if (next > prev + kMaxGap || (prev <= g_corecrypto.lo && next >= g_corecrypto.hi)) break;
+      if (next > prev + kMaxTsdGap || (prev <= g_corecrypto.lo && next >= g_corecrypto.hi)) break;
     }
     if (!map_tsd_run(patches, i, j, mapping)) {
       for (size_t k = i; k < j; ++k) patches[pending++] = patches[k];
@@ -1407,6 +1433,7 @@ void reset_and_map_shared_cache(const char* guest_dir) {
                        MAP_PRIVATE | MAP_FIXED, fd, static_cast<off_t>(wm.file_off));
         if (r == MAP_FAILED)
           fatal("remap %s @%#llx: %s", g_wr_files[f], (unsigned long long)wm.addr, strerror(errno));
+        advise_cache_mapping(r, wm.size);
         vm::mark(wm.addr, wm.size, true);
       }
       close(fd);

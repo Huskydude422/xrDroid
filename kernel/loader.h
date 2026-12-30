@@ -60,6 +60,8 @@ struct Image {
   uint8_t cdhash[20] = {};
   bool has_cdhash = false;
 };
+// Leaves Linux's read-around on for the shared cache's mappings (--cache-read-around).
+extern bool g_cache_read_around;
 // Maps /usr/lib/dyld (MH_DYLINKER) at a slide. Returns 0 or a Darwin errno.
 int map_dylinker(const char* guest_path, Image* out);
 // Rewrites `mrs xN, tpidrro_el0` to `mov xN, x18` in a writable code range.
