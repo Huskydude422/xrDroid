@@ -119,3 +119,4 @@ Runtime-give-a-compute-pipeline-s-feedback-a-place-f.patch
 Runtime-clamp-maxFragmentDualSrcAttachments-to-1-on-.patch
 Runtime-avoid-capture-replay-on-Samsung-drivers.patch
 Raster-order-groups-unordered-by-a-switch-of-their-o.patch
+Runtime-compact-Private-pool-sizing-on-8-GB-Android-.patch

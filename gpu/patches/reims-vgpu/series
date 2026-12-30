@@ -72,3 +72,4 @@ bundle-read-a-thin-Mach-O-of-an-Apple-GPU-as-a-Metal.patch
 bundle-find-iOS-s-GL-code-generator-and-LLVM-without.patch
 A-present-no-writer-holds-waits-for-its-queue-s-last.patch
 Command-buffers-walked-on-one-thread-by-a-switch.patch
+pool-compact-Shared-headroom-on-8-GB-Android-phones-.patch

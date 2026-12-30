@@ -1,0 +1,72 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: iDroid <idroid@localhost>
+Date: Wed, 30 Dec 2026 16:35:24 -0500
+Subject: [PATCH] Runtime: compact Private pool sizing on 8 GB Android phones
+ too
+
+A phone with 7.15 GiB of usable memory got the policy for flagships. With
+an iOS of 170 processes beside it the GPU host's 1.4 GB left 13 MB free,
+and Android's reclaim took more of the processors than iOS did. Raise
+the threshold from 6.5 to 8.5 GiB of physical memory.
+
+Upstream-Status: Pending
+Signed-off-by: iDroid <idroid@localhost>
+---
+ crates/metal2vulkan-runtime/src/memory.rs | 21 +++++++++++++--------
+ 1 file changed, 13 insertions(+), 8 deletions(-)
+
+diff --git a/crates/metal2vulkan-runtime/src/memory.rs b/crates/metal2vulkan-runtime/src/memory.rs
+index b52e0803d7281602b81f6d8ae3fc73820917935c..1d83e4f1f29f248dab68d4e89a26e2517526c787 100644
+--- a/crates/metal2vulkan-runtime/src/memory.rs
++++ b/crates/metal2vulkan-runtime/src/memory.rs
+@@ -57,13 +57,13 @@ pub(crate) const PRIVATE_ALLOCATION_LEN: u64 = 64 << 20;
+ /// `ring0`. An idle `Private` class with no live blocks keeps 1 reserve unit (0 once quiet).
+ pub(crate) const PRIVATE_RESERVE_UNITS: usize = 2;
+ 
+-/// Physical RAM threshold (6.5 GiB) at or below which Android devices use the compact low-RAM
+-/// Private pool policy, covering 4 GB and 6 GB phones (typically 3.5-5.8 GiB usable RAM) while
+-/// keeping 8 GB+ phones (typically >= 7.2 GiB usable RAM) on the flagship 64 MiB policy.
+-pub(crate) const LOW_RAM_BYTES: u64 = 13 << 29;
++/// Physical RAM threshold (8.5 GiB) at or below which Android devices use the compact low-RAM
++/// Private pool policy, covering 4 GB to 8 GB phones (typically 3.5-7.6 GiB usable RAM) while
++/// keeping 12 GB+ phones (typically >= 10.7 GiB usable RAM) on the flagship 64 MiB policy.
++pub(crate) const LOW_RAM_BYTES: u64 = 17 << 29;
+ 
+ /// Compact unit allocation length for `Store::Private` on low-RAM Android devices: 32 MiB.
+-/// Low-RAM Android devices (<= 6.5 GiB) default to 2x Retina (`DeviceTier`), where a full-screen
++/// Low-RAM Android devices (<= 8.5 GiB) default to 2x Retina (`DeviceTier`), where a full-screen
+ /// 64-bpp HDR surface is ~10.3 MiB and an overscanned 2x blur target is ~16-22 MiB (and even a
+ /// manual 3x 64-bpp HDR surface is ~23.25 MiB), so 32 MiB keeps render targets pooled without
+ /// synchronous `vkAllocateMemory` stalls while halving active + reserve Private GPU RAM.
+@@ -80,7 +80,7 @@ pub(crate) const LOW_RAM_PRIVATE_RESERVE_UNITS: usize = 1;
+ 
+ /// Compact reserve for `Store::Buffers` on low-RAM Android devices: 0 units. Avoids eagerly
+ /// pinning an extra Private allocation at device creation (and keeping an idle buffer unit warm)
+-/// on 4-6 GB phones; buffer takes allocate 16 MiB units on demand and reuse them while live.
++/// on 4-8 GB phones; buffer takes allocate 16 MiB units on demand and reuse them while live.
+ pub(crate) const LOW_RAM_PRIVATE_BUFFER_RESERVE_UNITS: usize = 0;
+ 
+ /// Compact quiet-reclamation delay on low-RAM Android devices: 3 seconds (vs 10 seconds on
+@@ -123,7 +123,7 @@ impl Default for PoolSizing {
+ 
+ impl PoolSizing {
+     /// Compact Private pool unit sizes and idle-retention bounds for memory-constrained Android
+-    /// devices (<= 6.5 GiB RAM): 32 MiB units for `Store::Private` with 1 reserve unit, 16 MiB
++    /// devices (<= 8.5 GiB RAM): 32 MiB units for `Store::Private` with 1 reserve unit, 16 MiB
+     /// on-demand units for `Store::Buffers` with 0 reserve units, 1024-event idle horizon, 3 s
+     /// quiet reclamation, and a 64 MiB idle long-allocation cap.
+     pub(crate) const fn low_ram() -> Self {
+@@ -6518,7 +6518,12 @@ mod dmabuf_fit_tests {
+             PoolSizing::for_host_ram(Some(LOW_RAM_BYTES)),
+             PoolSizing::low_ram()
+         );
+-        // 8 GB+ phones (~7.2+ GiB usable RAM) stay on flagship 64 MiB sizing.
++        // 8 GB phone (7.15 GiB usable RAM), whose GPU host held 1.4 GB, too.
++        assert_eq!(
++            PoolSizing::for_host_ram(Some(7_679_762_432)),
++            PoolSizing::low_ram()
++        );
++        // 12 GB+ phones (~10.7+ GiB usable RAM) stay on flagship 64 MiB sizing.
+         assert_eq!(
+             PoolSizing::for_host_ram(Some(LOW_RAM_BYTES + 1)),
+             PoolSizing::default()
