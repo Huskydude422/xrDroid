@@ -25,7 +25,8 @@ android {
     enableKotlin = false
 
     defaultConfig {
-        applicationId = "dev.idroid.panel"
+        // The code's package stays the namespace, so the sources merge with upstream's.
+        applicationId = "dev.xrdroid.panel"
         minSdk = 26
         targetSdk = 37
         versionName = version.getProperty("name", "0.0-unknown")

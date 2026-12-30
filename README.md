@@ -151,6 +151,8 @@ The in-app setup guide checks your device automatically. See
 1. Download the `xrDroid-*` artifact of the latest green
    [APK workflow run](../../actions/workflows/apk.yml), unpack it, and install the APK in it.
    (The original project's own releases are [iDroid's](https://github.com/tiann/iDroid/releases/latest).)
+   xrDroid's package is `dev.xrdroid.panel`: it installs beside iDroid, and beside an xrDroid from before
+   the change of name (`dev.idroid.panel`), whose systems and data stay in that app.
 2. Choose a system (iOS unless you pick another) and follow the first-run setup guide:
    - **Check device:** checks processor, kernel, memory, storage, and GPU.
    - **Allow processes:** lifts Android's child-process ("phantom process") limit

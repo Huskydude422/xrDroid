@@ -46,8 +46,8 @@ Two locations on a device can hold the firmware, selected via `IDROID_TARGET`
 - **`shell` (default):** `/data/local/tmp/idroid`, run as `adb`'s shell user. Logs go to
   `/data/local/tmp/idroid/boot.log` and any `ikernel` option can be passed directly to
   `scripts/boot.sh`.
-- **`app`:** the Android app's own data directory (`/data/user/0/dev.idroid.panel/files`),
-  accessed as the app's user via `run-as dev.idroid.panel`.
+- **`app`:** the Android app's own data directory (`/data/user/0/dev.xrdroid.panel/files`),
+  accessed as the app's user via `run-as dev.xrdroid.panel`.
 
 - **`local`:** this arm64 Linux machine (5.13 or later with PAuth, 4.19 or later
   without PAuth), with no device and no `adb`. `ikernel` is a static binary that
@@ -96,7 +96,7 @@ IDROID_TARGET=local scripts/test-guest.sh
 
 - **View iOS log in the app:**
   ```sh
-  adb shell run-as dev.idroid.panel cat files/ikernel.log
+  adb shell run-as dev.xrdroid.panel cat files/ikernel.log
   ```
 - **Pass `ikernel` flags to the app's next boot:** write one argument per line in
   `files/ikernel.args`.
@@ -225,15 +225,15 @@ it, have `ikernel` keep the `stderr` of the programs you name:
 1. Stop the app. If `files/ikernel.args` already exists, copy it first: step 6 puts the copy back.
 
    ```sh
-   adb shell am force-stop dev.idroid.panel
-   adb shell run-as dev.idroid.panel cp files/ikernel.args files/ikernel.args.before
+   adb shell am force-stop dev.xrdroid.panel
+   adb shell run-as dev.xrdroid.panel cp files/ikernel.args files/ikernel.args.before
    ```
 
    Then add the options, one argument per line:
 
    ```sh
    printf '\n%s\n' --log trap --only akd,adid --guest-env OS_ACTIVITY_DT_MODE=1 \
-     | adb shell run-as dev.idroid.panel tee -a files/ikernel.args > /dev/null
+     | adb shell run-as dev.xrdroid.panel tee -a files/ikernel.args > /dev/null
    ```
 
    `tee -a` keeps what the file already had. The newline before the first argument only closes a
@@ -254,7 +254,7 @@ it, have `ikernel` keep the `stderr` of the programs you name:
    1 KiB or more is dropped:
 
    ```sh
-   adb exec-out run-as dev.idroid.panel cat files/ikernel.log > ikernel.log
+   adb exec-out run-as dev.xrdroid.panel cat files/ikernel.log > ikernel.log
    grep -a 'write fd 2:' ikernel.log
    ```
 
@@ -282,8 +282,8 @@ it, have `ikernel` keep the `stderr` of the programs you name:
    lines step 4 lists are taken out of it first.
 
 6. Take the options out again and restart. With a copy, put it back with
-   `adb shell run-as dev.idroid.panel mv files/ikernel.args.before files/ikernel.args`; without
-   one, remove the file with `adb shell run-as dev.idroid.panel rm files/ikernel.args`. Trap
+   `adb shell run-as dev.xrdroid.panel mv files/ikernel.args.before files/ikernel.args`; without
+   one, remove the file with `adb shell run-as dev.xrdroid.panel rm files/ikernel.args`. Trap
    logging writes every trap of those programs as well, so the log grows quickly and the boot is
    slower: this is one boot's capture, not a setting to keep.
 
