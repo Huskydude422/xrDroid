@@ -3,12 +3,14 @@
 
 #include "InjectionEnvironment.h"
 #include "RootHideLoaderLinks.h"
+#include "TweakTargets.h"
 #include <crt_externs.h>
 #include <dirent.h>
 #include <dlfcn.h>
 #include <errno.h>
 #include <limits.h>
 #include <mach-o/dyld.h>
+#include <mach-o/getsect.h>
 #include <spawn.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -135,6 +137,33 @@ static int idroidDirHasDylib(const char *root, const char *subdir) {
     return found;
 }
 
+// Whether a tweak may ask for this process, a daemon, extension or XPC service of the system's.
+static int idroidTweaksMayWantThis(const char *path, const char *name, const char *root) {
+    size_t length = 0, infoLength = 0;
+    char *text = idroidReadSmallFile(IDROID_TWEAK_TARGETS, &length);
+    if (!text)
+        return 1;
+    char *owned = NULL;
+    const void *info = NULL;
+    if (strstr(path, ".appex/") || strstr(path, ".xpc/")) {
+        char plist[PATH_MAX];
+        if (snprintf(plist, sizeof(plist), "%.*sInfo.plist", (int)(name - path), path) < (int)sizeof(plist))
+            owned = idroidReadSmallFile(plist, &infoLength);
+        info = owned;
+    } else {
+        unsigned long size = 0;
+        info = getsectiondata((const struct mach_header_64 *)_dyld_get_image_header(0), "__TEXT",
+                              "__info_plist", &size);
+        infoLength = size;
+    }
+    int wanted = (strstr(path, ".appex/") || strstr(path, ".xpc/")) && !info
+                     ? 1
+                     : idroidTweaksMayWant(text, root, name, info, infoLength);
+    free(owned);
+    free(text);
+    return wanted;
+}
+
 __attribute__((constructor)) static void idroidSystemHookInit(void) {
     char path[PATH_MAX];
     uint32_t length = sizeof(path);
@@ -166,6 +195,8 @@ __attribute__((constructor)) static void idroidSystemHookInit(void) {
     if (!idroidInBootstrap && !idroidIsAppPath(path) &&
         !idroidDirHasDylib(root, "/Library/MobileSubstrate/DynamicLibraries") &&
         !idroidDirHasDylib(root, "/usr/lib/TweakInject"))
+        return;
+    if (!idroidInBootstrap && !idroidIsAppPath(path) && !idroidTweaksMayWantThis(path, name, root))
         return;
 
     static const char *const kLoaders[] = {

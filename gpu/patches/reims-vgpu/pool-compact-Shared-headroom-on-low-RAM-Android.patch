@@ -3,16 +3,16 @@ From: weishu <twsxtd@gmail.com>
 Date: Tue, 29 Dec 2026 20:51:58 +0800
 Subject: [PATCH] pool: compact Shared headroom on low-RAM Android
 
-On Android devices with <= 8.5 GiB physical RAM (4 GB to 8 GB phones,
+On Android devices with <= 6.5 GiB physical RAM (4 GB and 6 GB phones,
 e.g. 5.33 GiB usable on Redmi Note 11T Pro), keeping 64 MiB (4 x 16 MiB)
 of empty Shared DMA-BUF headroom and waiting 300 s to reclaim excess
 empty blocks while drawing pins 48+ MiB of unswappable DMA-BUF memory
 that triggers aggressive jetsam.
 
-Read /proc/meminfo MemTotal on Android and, when <= 8.5 GiB (17 << 29),
+Read /proc/meminfo MemTotal on Android and, when <= 6.5 GiB (13 << 29),
 compact the default Shared pool headroom from 64 MiB to one 16 MiB block
 (LOW_RAM_HEADROOM) and the active drawing reclamation delay from 300 s
-to 30 s (LOW_RAM_DRAWING_DELAY). Non-Android hosts and > 8.5 GiB Android
+to 30 s (LOW_RAM_DRAWING_DELAY). Non-Android hosts and > 6.5 GiB Android
 devices keep the existing 64 MiB / 300 s defaults unchanged.
 
 Add unit tests covering /proc/meminfo parsing, RAM threshold selection,
@@ -33,16 +33,16 @@ index e501f2667fdb149b198d8388c9757c263e4c63a2..7c1362960623947cf67c03f350ce3239
  /// no take waited on a growth, with one 64 MiB piece kept (**measured**, 11-19).
  pub const HEADROOM: u64 = 64 << 20;
  
-+/// Physical RAM threshold (8.5 GiB) at or below which Android devices tighten Shared pool
-+/// headroom and active reclamation delay (covering 4 GB to 8 GB phones).
-+const LOW_RAM_BYTES: u64 = 17 << 29;
++/// Physical RAM threshold (6.5 GiB) at or below which Android devices tighten Shared pool
++/// headroom and active reclamation delay (covering 4 GB and 6 GB phones).
++const LOW_RAM_BYTES: u64 = 13 << 29;
 +
-+/// Compact Shared pool headroom on <= 8.5 GiB Android phones: one 16 MiB block (saving 48 MiB
-+/// of pinned unswappable DMA-BUF headroom vs 4 x 16 MiB on 12 GB+ devices).
++/// Compact Shared pool headroom on <= 6.5 GiB Android phones: one 16 MiB block (saving 48 MiB
++/// of pinned unswappable DMA-BUF headroom vs 4 x 16 MiB on 8 GB+ devices).
 +const LOW_RAM_HEADROOM: u64 = BLOCK_LEN;
 +
-+/// Compact empty-piece reclamation delay while drawing on <= 8.5 GiB Android phones: 30 s
-+/// (vs 300 s on 12 GB+ devices).
++/// Compact empty-piece reclamation delay while drawing on <= 6.5 GiB Android phones: 30 s
++/// (vs 300 s on 8 GB+ devices).
 +const LOW_RAM_DRAWING_DELAY: Duration = Duration::from_secs(30);
 +
 +fn parse_memtotal_bytes(meminfo: &str) -> Option<u64> {
@@ -90,7 +90,7 @@ index e501f2667fdb149b198d8388c9757c263e4c63a2..7c1362960623947cf67c03f350ce3239
  /// What the pool's lock holds.
  #[derive(Default)]
  struct State {
-+    /// Target empty headroom bytes (defaults to [`HEADROOM`], compacted on <= 8.5 GiB Android).
++    /// Target empty headroom bytes (defaults to [`HEADROOM`], compacted on <= 6.5 GiB Android).
 +    headroom: u64,
      /// By guest physical address.
      pieces: BTreeMap<u64, Piece>,
@@ -133,7 +133,7 @@ index e501f2667fdb149b198d8388c9757c263e4c63a2..7c1362960623947cf67c03f350ce3239
      host: PoolHost,
      /// [`RELEASE_DELAY`], shorter in the tests.
      release_delay: Duration,
-+    /// [`DRAWING_DELAY`], compacted on <= 8.5 GiB Android phones.
++    /// [`DRAWING_DELAY`], compacted on <= 6.5 GiB Android phones.
 +    drawing_delay: Duration,
      /// The platform's monotonic clock.
      now: PoolNow,
@@ -211,13 +211,13 @@ index 908e5c1977626cdce9501061f45960186bad4b35..f97d9a5f763e3caaa9a4a3789b44ec22
 +    assert_eq!(parse_memtotal_bytes("MemFree: 5585744 kB\n"), None);
 +    assert_eq!(parse_memtotal_bytes("MemTotal: nope kB\n"), None);
 +
-+    // 4 GB, 6 GB (xaga: 5.33 GiB usable), and exact 8.5 GiB boundary use compact budget.
++    // 4 GB, 6 GB (xaga: 5.33 GiB usable), and exact 6.5 GiB boundary use compact budget.
 +    for bytes in [4u64 << 30, 5_585_744 * 1024, LOW_RAM_BYTES] {
 +        assert_eq!(headroom_for_ram(Some(bytes)), LOW_RAM_HEADROOM);
 +        assert_eq!(drawing_delay_for_ram(Some(bytes)), LOW_RAM_DRAWING_DELAY);
 +    }
-+    // Above 8.5 GiB or unknown keeps desktop/12 GB+ defaults.
-+    for opt in [Some(LOW_RAM_BYTES + 4096), Some(12u64 << 30), None] {
++    // Above 6.5 GiB or unknown keeps desktop/8 GB+ defaults.
++    for opt in [Some(LOW_RAM_BYTES + 4096), Some(8u64 << 30), None] {
 +        assert_eq!(headroom_for_ram(opt), HEADROOM);
 +        assert_eq!(drawing_delay_for_ram(opt), DRAWING_DELAY);
 +    }

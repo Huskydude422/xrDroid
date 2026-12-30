@@ -4,6 +4,7 @@
 #include "../../guest/hooks/BootRoot.h"
 #include "../../guest/hooks/InjectionEnvironment.h"
 #include "../../guest/hooks/RootHideLoaderLinks.h"
+#include "../../guest/hooks/TweakTargets.h"
 #include <assert.h>
 #include <errno.h>
 #include <mach-o/loader.h>
@@ -32,6 +33,37 @@ static void removeRoot(const char *root) {
         snprintf(path, sizeof(path), "%s%s", root, names[i]);
         assert(rmdir(path) == 0);
     }
+}
+
+static void testTweakTargets(void) {
+    // No folder of tweaks there: the list alone decides.
+    const char *root = "/nonexistent-root", *list = "v1\nexe akd\nid com.apple.Preferences\nend\n";
+    const char info[] = "bplist00\0com.apple.Preferences\0", other[] = "com.apple.locationd";
+    assert(idroidTweaksMayWant(list, root, "akd", NULL, 0));
+    assert(!idroidTweaksMayWant(list, root, "akd2", NULL, 0));
+    assert(!idroidTweaksMayWant(list, root, "locationd", other, sizeof(other)));
+    assert(idroidTweaksMayWant(list, root, "locationd", info, sizeof(info)));
+    assert(idroidTweaksMayWant("v1\nall\nexe akd\nend\n", root, "locationd", NULL, 0));
+    // Cut short, empty or of another kind: it says nothing.
+    assert(idroidTweaksMayWant("v1\nexe akd\n", root, "locationd", NULL, 0));
+    assert(idroidTweaksMayWant("", root, "locationd", NULL, 0));
+    assert(idroidTweaksMayWant("v2\nend\n", root, "locationd", NULL, 0));
+    // A folder that the list does not have, or not as it is now.
+    char jb[] = "/tmp/hookstests-XXXXXX", path[PATH_MAX], text[PATH_MAX + 64];
+    struct stat st;
+    assert(mkdtemp(jb));
+    makeDir(jb, "/usr");
+    makeDir(jb, "/usr/lib");
+    makeDir(jb, "/usr/lib/TweakInject");
+    snprintf(path, sizeof(path), "%s/usr/lib/TweakInject", jb);
+    assert(stat(path, &st) == 0);
+    assert(idroidTweaksMayWant(list, jb, "locationd", NULL, 0));
+    snprintf(text, sizeof(text), "v1\ndir %lld %s\nexe akd\nend\n", (long long)st.st_mtime, path);
+    assert(!idroidTweaksMayWant(text, jb, "locationd", NULL, 0));
+    snprintf(text, sizeof(text), "v1\ndir %lld %s\nexe akd\nend\n", (long long)st.st_mtime - 9, path);
+    assert(idroidTweaksMayWant(text, jb, "locationd", NULL, 0));
+    assert(rmdir(path) == 0);
+    removeRoot(jb);
 }
 
 static void writeRecord(const char *contents) {
@@ -210,6 +242,7 @@ static void testProgramsWithoutTweaks(void) {
 }
 
 int main(void) {
+    testTweakTargets();
     testProgramsWithoutTweaks();
     testBootRoot();
     testLoaderLinks();

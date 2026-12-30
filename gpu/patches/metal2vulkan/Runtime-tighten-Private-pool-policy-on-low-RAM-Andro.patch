@@ -4,7 +4,7 @@ Date: Tue, 29 Dec 2026 14:01:09 +0800
 Subject: [PATCH] Runtime: tighten Private pool policy on low-RAM Android
  devices
 
-On Android devices with <= 8.5 GiB physical RAM (covering 4 GB to 8 GB
+On Android devices with <= 6.5 GiB physical RAM (covering 4 GB and 6 GB
 phones), keep MemoryClass::Private units at 64 MiB (so 36.5-50 MiB
 overscanned 3x blur targets stay pooled without triggering synchronous
 long-allocation vkAllocateMemory stalls on ring0), while halving active
@@ -40,10 +40,10 @@ index 365f88dbe49d67fccbb1e1b783362ce96cd12b7d..d0c5442daea6cf313354bbcdf8470e5b
  /// `ring0`. An idle `Private` class with no live blocks keeps 1 reserve unit (0 once quiet).
  pub(crate) const PRIVATE_RESERVE_UNITS: usize = 2;
  
-+/// Physical RAM threshold (8.5 GiB) at or below which Android devices use the compact low-RAM
-+/// Private pool policy, covering 4 GB to 8 GB phones (typically 3.5-7.6 GiB usable RAM) while
-+/// keeping 12 GB+ phones (typically >= 10.7 GiB usable RAM) on the flagship 64 MiB policy.
-+pub(crate) const LOW_RAM_BYTES: u64 = 17 << 29;
++/// Physical RAM threshold (6.5 GiB) at or below which Android devices use the compact low-RAM
++/// Private pool policy, covering 4 GB and 6 GB phones (typically 3.5-5.8 GiB usable RAM) while
++/// keeping 8 GB+ phones (typically >= 7.2 GiB usable RAM) on the flagship 64 MiB policy.
++pub(crate) const LOW_RAM_BYTES: u64 = 13 << 29;
 +
 +/// Compact active reserve for `MemoryClass::Private` on low-RAM Android devices: 1 wholly free
 +/// 64 MiB unit (64 MiB idle reserve vs 128 MiB under the flagship 2 x 64 MiB policy), keeping
@@ -86,7 +86,7 @@ index 365f88dbe49d67fccbb1e1b783362ce96cd12b7d..d0c5442daea6cf313354bbcdf8470e5b
 +
 +impl PoolSizing {
 +    /// Tighter Private pool idle-retention bounds for memory-constrained Android devices
-+    /// (<= 8.5 GiB RAM): keeps 64 MiB units so 3x overscanned blur targets (36.5-50 MiB) remain
++    /// (<= 6.5 GiB RAM): keeps 64 MiB units so 3x overscanned blur targets (36.5-50 MiB) remain
 +    /// pooled, while halving active reserve units (2 -> 1), cutting idle_events (4096 -> 1024)
 +    /// and quiet reclamation (10 s -> 3 s), and capping idle long allocations at 128 MiB.
 +    pub(crate) const fn low_ram() -> Self {
@@ -386,7 +386,7 @@ index 365f88dbe49d67fccbb1e1b783362ce96cd12b7d..d0c5442daea6cf313354bbcdf8470e5b
 +            PoolSizing::for_host_ram(Some(LOW_RAM_BYTES)),
 +            PoolSizing::low_ram()
 +        );
-+        // 12 GB+ phones (~10.7+ GiB usable RAM) stay on flagship 64 MiB sizing.
++        // 8 GB+ phones (~7.2+ GiB usable RAM) stay on flagship 64 MiB sizing.
 +        assert_eq!(
 +            PoolSizing::for_host_ram(Some(LOW_RAM_BYTES + 1)),
 +            PoolSizing::default()

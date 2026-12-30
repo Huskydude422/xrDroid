@@ -1412,6 +1412,11 @@ func jobCmd(args []string) (result error) {
 			packagesErr = errors.Join(packagesErr, fmt.Errorf("the packages' IOKit services are still listed: %w", err))
 		}
 	}
+	if phoneRoot(*root) {
+		if err := syncTweakTargets(*root, *packages); err != nil {
+			fmt.Fprintf(os.Stderr, "fwprep: cannot list what the tweaks ask for: %v\n", err)
+		}
+	}
 	// CarPlay and WatchConnectivity share the package restoration path so
 	// the job cache and disabled.plist agree without editing the saved .orig.
 	phone := (*carPlay || *companion) && phoneRoot(*root)
