@@ -786,7 +786,7 @@ int main() {
           bg6.keep_suspended_apps != 2 || bg6.min_suspended_ns != 45 * kSec ||
           low6.keep_suspended_apps != 1 || low6.min_suspended_ns != 30 * kSec ||
           !low6.shed_idle_daemons || low6.early_appex_limit != 4 || low6.swap_budget != 6 ||
-          fg8.keep_suspended_apps != 5 || bg8.keep_suspended_apps != 4 ||
+          fg8.keep_suspended_apps != 5 || !fg8.shed_idle_daemons || fg8.early_appex_limit != 4 || bg8.keep_suspended_apps != 4 ||
           fg16.keep_suspended_apps != 11 || bg16.keep_suspended_apps != 8) {
         printf("swap_pressure_policy(ram scaling): FAILED (6G=%d/%d/low=%d 8G=%d/%d 16G=%d/%d)\n",
                fg6.keep_suspended_apps, bg6.keep_suspended_apps, low6.keep_suspended_apps,
@@ -870,18 +870,20 @@ int main() {
         const auto fg_iep = proc::idle_exit_policy(120 * kSec, 0, 120, false);
         // Background >= 15 s with > 65 procs: 30 s clean window, budget 3.
         const auto bg_iep = proc::idle_exit_policy(120 * kSec, 20 * kSec, 90, false);
-        // Low-RAM (<= 6.5 GiB, e.g. 6 GB phone with 5.33 GiB MemTotal): shorter boot grace (60 s),
-        // tighter foreground/background thresholds, and higher budget (4) while 8 GB+ keeps defaults.
+        // Up to 8.5 GiB (6 GB phone with 5.33 GiB MemTotal, 8 GB phone with 7.4): shorter boot grace
+        // (60 s), tighter foreground/background thresholds, and higher budget (4); 12 GB keeps defaults.
         const auto low_boot = proc::idle_exit_policy(55 * kSec, 0, 120, false, 5585000);
         const auto low_fg = proc::idle_exit_policy(65 * kSec, 0, 70, false, 5585000);
         const auto low_bg = proc::idle_exit_policy(65 * kSec, 20 * kSec, 55, false, 5585000);
-        const auto hi_fg = proc::idle_exit_policy(120 * kSec, 0, 120, false, 7800000);
+        const auto mid_fg = proc::idle_exit_policy(65 * kSec, 0, 70, false, 7800000);
+        const auto hi_fg = proc::idle_exit_policy(120 * kSec, 0, 120, false, 11274928);
         if (mac_iep.budget != 0 || boot_iep.budget != 0 || lean_iep.budget != 0 ||
             fg_iep.budget != 2 || fg_iep.min_idle_ns != 120 * kSec ||
             bg_iep.budget != 3 || bg_iep.min_idle_ns != 30 * kSec ||
             low_boot.budget != 0 ||
             low_fg.budget != 4 || low_fg.min_idle_ns != 45 * kSec ||
             low_bg.budget != 4 || low_bg.min_idle_ns != 20 * kSec ||
+            mid_fg.budget != 4 || mid_fg.min_idle_ns != 45 * kSec ||
             hi_fg.budget != 2 || hi_fg.min_idle_ns != 120 * kSec) {
           printf("idle_exit_policy: FAILED\n");
           failures++;

@@ -2312,6 +2312,7 @@ SwapPressurePolicy swap_pressure_policy(long total_kb, long avail_kb, long swap_
   const ShedLevels levels = shed_levels(total_kb);
   const bool hidden_long = hidden_for_ns >= 30 * kSec;
   const bool low_ram = total_kb <= kLowRamTotalKb;
+  const bool tight_daemons = total_kb <= kTightDaemonsTotalKb;
 
   if (!is_mac) {
     // Scale suspended user-app LRU retention with host RAM capacity (rounded GiB: ~5-6 on 6 GB,
@@ -2347,22 +2348,24 @@ SwapPressurePolicy swap_pressure_policy(long total_kb, long avail_kb, long swap_
     }
   }
 
-  // Require either tight host MemAvailable (< 22%, or < 25% on <= 6.5 GiB phones) or bloated
-  // guest process count (> 140 in foreground / > 110 in background; > 95 / > 75 on <= 6.5 GiB
+  // Require either tight host MemAvailable (< 22%, or < 25% on <= 8.5 GiB phones) or bloated
+  // guest process count (> 140 in foreground / > 110 in background; > 95 / > 75 on <= 8.5 GiB
   // phones) before shedding idle daemons on system-wide swap alone, so another Android app's
   // zram usage never triggers daemon shedding during a clean iOS boot.
   const bool fg_daemon_pressure =
-      low_ram ? (swap_used_pct >= 30 && (pct < 25 || (pct < 32 && live_procs > 95)))
-              : (swap_used_pct >= 45 && (pct < 22 || (pct < 28 && live_procs > 140)));
+      tight_daemons
+          ? (swap_used_pct >= 30 && (pct < 25 || (pct < 32 && live_procs > 95)))
+          : (swap_used_pct >= 45 && (pct < 22 || (pct < 28 && live_procs > 140)));
   const bool bg_daemon_pressure =
-      low_ram ? (hidden_long && swap_used_pct >= 20 && pct < 35 &&
-                 (live_procs == 0 || live_procs > 75))
-              : (hidden_long && swap_used_pct >= 25 && pct < 35 &&
-                 (live_procs == 0 || live_procs > 110));
+      tight_daemons
+          ? (hidden_long && swap_used_pct >= 20 && pct < 35 &&
+             (live_procs == 0 || live_procs > 75))
+          : (hidden_long && swap_used_pct >= 25 && pct < 35 &&
+             (live_procs == 0 || live_procs > 110));
   if (fg_daemon_pressure || bg_daemon_pressure) {
     p.shed_idle_daemons = true;
-    p.early_appex_limit = low_ram ? 4 : 8;
-    const int min_budget = low_ram ? 6 : 4;
+    p.early_appex_limit = tight_daemons ? 4 : 8;
+    const int min_budget = tight_daemons ? 6 : 4;
     if (p.swap_budget < min_budget) p.swap_budget = min_budget;
   }
 
@@ -2398,7 +2401,7 @@ IdleExitPolicy idle_exit_policy(int64_t uptime_ns, int64_t hidden_for_ns, int li
   // XNU disables the long-idle reaper on macOS (MEMORYSTATUS_REAPER_ENABLED_DEFAULT = FALSE).
   if (is_mac) return p;
   constexpr int64_t kSec = 1000000000LL;
-  const bool low_ram = total_kb > 0 && total_kb <= kLowRamTotalKb;
+  const bool low_ram = total_kb > 0 && total_kb <= kTightDaemonsTotalKb;
   // Let boot and initial migrations settle before proactive idle-exit begins.
   if (uptime_ns < (low_ram ? 60 : 90) * kSec) return p;
   // XNU's long-idle reaper defaults to 300 s (MEMORYSTATUS_REAPER_MIN_AGE_SECS_DEFAULT) below
@@ -2406,7 +2409,7 @@ IdleExitPolicy idle_exit_policy(int64_t uptime_ns, int64_t hidden_for_ns, int li
   // kswapd keeps MemAvailable well above 16% while idle boot daemons accumulate >1 GiB of
   // swap, so we gate by live process count and use 120 s foreground (240 s for kDefer) / 30 s
   // background (matching XNU's rescan interval) to reclaim one-shot daemons before ZRAM swells.
-  // On <= 6.5 GiB phones, tighten thresholds so idle boot daemons are reaped before swap fills
+  // On <= 8.5 GiB phones, tighten thresholds so idle boot daemons are reaped before swap fills
   // ZRAM and stalls cold app launches.
   if (low_ram) {
     if (hidden_for_ns >= 15 * kSec && live_procs > 50) {

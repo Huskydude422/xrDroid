@@ -20,7 +20,7 @@ import (
 
 // Bump whenever the pruning rules change so existing roots automatically re-prune from
 // launchd.plist.orig on the next `fwprep data`.
-const launchdPruneVersion = "p1-2-v45\n"
+const launchdPruneVersion = "p1-2-v46\n"
 
 const callServicesLabel = "com.apple.telephonyutilities.callservicesd"
 
@@ -209,6 +209,9 @@ var launchdDisabledLabels = []string{
 	// from accountsd, starving interactive account operations such as Sign Out.
 	"com.apple.icloud.fmflocatord",
 	"com.apple.pipelined",
+	// iCloud Drive: without dataless files bird cannot open its session, and tries again without
+	// a pause (forgetICloudDrive). Files keeps what is on the iPhone.
+	"com.apple.bird",
 
 	// Screen Time / Family Controls / MDM.
 	"com.apple.ScreenTimeSettingsAgent",
@@ -1391,6 +1394,9 @@ func jobCmd(args []string) (result error) {
 		if err := syncSpringBoardManagedPrefs(*root, *lockscreen != "", *lockscreen == "yes", fill, true); err != nil {
 			fmt.Fprintf(os.Stderr, "fwprep: cannot set SpringBoard preferences: %v\n", err)
 		}
+	}
+	if err := forgetICloudDrive(*root); err != nil {
+		fmt.Fprintf(os.Stderr, "fwprep: cannot take back iCloud Drive's domain: %v\n", err)
 	}
 	if *look != "" {
 		if err := syncLook(*root, noSolarium, oldTables); err != nil {

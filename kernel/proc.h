@@ -429,6 +429,11 @@ bool is_early_shed_idle_daemon(const char* path, const DirtyState& dirty, int64_
 // Physical RAM threshold (6.5 GiB) at or below which Jetsam and proactive idle-exit use tighter
 // low-RAM policies (matching Gpu.java and metal2vulkan PoolSizing for 4 GB and 6 GB Android phones).
 inline constexpr long kLowRamTotalKb = 13L * 512 * 1024;
+// The same for iOS's idle daemons and extensions alone, up to 8.5 GiB: an 8 GB phone (7.2 GiB
+// usable) had 170 processes, 530 MB of page tables among them, which no swap takes, and spent
+// more time on reclaiming memory than on iOS. How many suspended apps stay goes by
+// kLowRamTotalKb: they are what makes switching fast.
+inline constexpr long kTightDaemonsTotalKb = 17L * 512 * 1024;
 // Proactive XNU-style idle-exit policy for daemons and restartable extensions that opted into
 // PROC_DIRTY_ALLOWS_IDLE_EXIT (DirtyState::kIdleExit): reaps clean, long-idle processes even
 // before host memory drops to severe levels, keeping resident process count and ZRAM growth
