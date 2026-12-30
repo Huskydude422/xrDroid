@@ -79,9 +79,13 @@ int main(int argc, char** argv) {
   path::g_fwprep = exe;
 
   const char* base = getenv("TMPDIR");
+  if (!base || !*base) base = access("/data/local/tmp", W_OK) == 0 ? "/data/local/tmp" : "/tmp";
   char dir[1024];
-  snprintf(dir, sizeof dir, "%s/decmpfstest-XXXXXX", base ? base : "/data/local/tmp");
-  if (!mkdtemp(dir)) return 1;
+  snprintf(dir, sizeof dir, "%s/decmpfstest-XXXXXX", base);
+  if (!mkdtemp(dir)) {
+    fprintf(stderr, "FAIL cannot make %s (errno %d)\n", dir, errno);
+    return 1;
+  }
   const std::string path = std::string(dir) + "/file", other = std::string(dir) + "/other";
   const char* file = path.c_str();
   const std::string root = std::string(dir) + "/root", kept = std::string(dir) + "/.ikernel-forks";

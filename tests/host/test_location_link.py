@@ -36,7 +36,7 @@ STUBS = {
         public <T> T getSystemService(Class<T> type) {
             return type.isInstance(lm) ? type.cast(lm) : null;
         }
-        public SharedPreferences getSharedPreferences(String n, int m) { return null; }
+        public SharedPreferences getSharedPreferences(String n, int m) { return new SharedPreferences(); }
     """,
     "android.content.SharedPreferences": """
         public boolean getBoolean(String k, boolean d) { return d; }
@@ -135,6 +135,12 @@ STUBS = {
     """,
     "android.os.Build": "public static class VERSION { public static int SDK_INT = 36; }",
     "android.os.Bundle": "",
+    "android.os.Handler": """
+        public Handler(Looper l) {}
+        public boolean post(Runnable r) { return true; }
+        public boolean postDelayed(Runnable r, long ms) { return true; }
+        public void removeCallbacks(Runnable r) {}
+    """,
     "android.os.Looper": "public static Looper getMainLooper() { return new Looper(); }",
     "android.os.SystemClock": """
         public static long elapsedNs = 10_000_000_000L;
