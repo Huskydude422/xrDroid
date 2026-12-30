@@ -1220,6 +1220,7 @@ func jobCmd(args []string) (result error) {
 	islandFill := fl.String("island-fill", "", "yes or no: draw the idle Dynamic Island pill in SpringBoard; empty: leave it")
 	phoneInterface := fl.Bool("phone-interface", false, "an iPad's root that ikernel runs with an iPhone's interface: its iPad-only resources under their plain names too")
 	lockscreen := fl.String("lockscreen", "", "yes or no: keep the phone's lock screen; empty: leave it")
+	look := fl.String("look", "", "comma-separated older looks to bring back, of no-solarium and old-tables, or none; empty: leave it")
 	fl.Parse(args)
 	if *root == "" || fl.NArg() != 0 {
 		usage()
@@ -1229,6 +1230,18 @@ func jobCmd(args []string) (result error) {
 	}
 	if *lockscreen != "" && *lockscreen != "yes" && *lockscreen != "no" {
 		usage()
+	}
+	noSolarium, oldTables := false, false
+	for _, name := range strings.Split(*look, ",") {
+		switch name {
+		case "no-solarium":
+			noSolarium = true
+		case "old-tables":
+			oldTables = true
+		case "", "none":
+		default:
+			usage()
+		}
 	}
 	if *vision || isVision(*root) {
 		if err := checkVisionRoot(*root); err != nil {
@@ -1377,6 +1390,11 @@ func jobCmd(args []string) (result error) {
 		}
 		if err := syncSpringBoardManagedPrefs(*root, *lockscreen != "", *lockscreen == "yes", fill, true); err != nil {
 			fmt.Fprintf(os.Stderr, "fwprep: cannot set SpringBoard preferences: %v\n", err)
+		}
+	}
+	if *look != "" {
+		if err := syncLook(*root, noSolarium, oldTables); err != nil {
+			fmt.Fprintf(os.Stderr, "fwprep: cannot set the look: %v\n", err)
 		}
 	}
 	// The packages' IOKit services too, before what may fail: a boot without packages has

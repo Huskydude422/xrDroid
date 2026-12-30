@@ -1136,34 +1136,7 @@ func seedRecordingCodec(root string) error {
 	if err != nil {
 		return err
 	}
-	if err := guest.MkdirAll(filepath.Dir(replayKitFlags), 0755); err != nil {
-		return err
-	}
-	id, err := randomUUID()
-	if err != nil {
-		return err
-	}
-	tmp := replayKitFlags + "." + id
-	f, err := guest.OpenFile(tmp, os.O_CREATE|os.O_EXCL|os.O_WRONLY, mode)
-	if err != nil {
-		return err
-	}
-	defer guest.Remove(tmp)
-	if err := f.Chmod(mode); err != nil {
-		f.Close()
-		return err
-	}
-	for name, value := range meta {
-		if err := unix.Fsetxattr(int(f.Fd()), name, value, 0); err != nil {
-			f.Close()
-			return err
-		}
-	}
-	_, writeErr := f.Write(b)
-	if err := errors.Join(writeErr, f.Close()); err != nil {
-		return err
-	}
-	return guest.Rename(tmp, replayKitFlags)
+	return replaceGuestFile(guest, replayKitFlags, b, mode, meta)
 }
 
 // seedWatchRestore finishes local setup on an unpaired watch. On Watch7,1

@@ -74,13 +74,25 @@ final class LockButton {
     }
 
     /**
-     * Before iOS starts: gives it its lock where the switch is on, and takes it again where an
-     * earlier start of this app gave it. A file anything else wrote is left as it is while the
-     * switch is off.
+     * Whether iOS starts with its lock: for this button, or to lock as the user leaves
+     * (LockScreen). Each works without the other, and iOS has the one lock for both.
+     */
+    static boolean wantsLock(SharedPreferences prefs) {
+        return prefs.getBoolean(ENABLED, false) || prefs.getBoolean(LockScreen.LOCK_PREF, false);
+    }
+
+    /**
+     * Before iOS starts: gives it its lock where wantsLock says so, and takes it again where an
+     * earlier start of this app gave it. A file anything else wrote is left as it is while no
+     * lock is wanted. The iPhone 14's file is `fwprep job -lockscreen`'s (Kernel).
      */
     static void install(Context c, File root) {
         SharedPreferences prefs = c.getSharedPreferences("panel", Context.MODE_PRIVATE);
-        boolean on = prefs.getBoolean(ENABLED, false);
+        boolean on = wantsLock(prefs);
+        if (Device.current(c) == Device.PHONE) {
+            prefs.edit().putBoolean(ENABLED + "-applied", on).apply();
+            return;
+        }
         File file = new File(root, PREFERENCES);
         try {
             String had = file.exists() ? new String(Files.readAllBytes(file.toPath()), StandardCharsets.ISO_8859_1) : "";

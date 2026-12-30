@@ -499,7 +499,7 @@ public class MainActivity extends Activity {
         vision = device == Device.VISION;
         watch = device == Device.WATCH;
         mac = device == Device.MAC;
-        phone = device == Device.PHONE;
+        lockable = device.companion();
         lastDensityDpi = getResources().getConfiguration().densityDpi;
         if (mac) {
             syncGuestDisplay();
@@ -516,7 +516,7 @@ public class MainActivity extends Activity {
                     () -> { if (panel != null) panel.resyncOrientation(); });
         }
         panel = new PanelView(this);
-        if (phone) getSharedPreferences("panel", MODE_PRIVATE)
+        if (lockable) getSharedPreferences("panel", MODE_PRIVATE)
                 .registerOnSharedPreferenceChangeListener(lockPrefChanged);
         if (orientationLock != null) {
             panel.onOrientationResynced(orientationLock::onOrientationSettled);
@@ -1220,7 +1220,7 @@ public class MainActivity extends Activity {
     /** Opt-in: normal AudioTrack path so system audio effects (Dolby, spatial) apply. */
     static final String AUDIO_EFFECTS = "audio-effects";
     private boolean resumed;
-    private boolean phone;
+    private boolean lockable;
     /**
      * The panel is being entered: this activity is new, it was stopped, or Android's screen
      * went off. The next resume wakes iOS to its Lock Screen where Settings asks for it;
@@ -1266,7 +1266,7 @@ public class MainActivity extends Activity {
 
     /** Settings asks for iOS's own Lock Screen on leaving and returning. */
     private boolean lockScreen() {
-        return phone && getSharedPreferences("panel", MODE_PRIVATE)
+        return lockable && getSharedPreferences("panel", MODE_PRIVATE)
                 .getBoolean(LockScreen.LOCK_PREF, false);
     }
 
@@ -1276,7 +1276,7 @@ public class MainActivity extends Activity {
      * follows is already marked, so nothing needs to listen in the background.
      */
     private void registerLockReceiver() {
-        if (!phone || !started || lockReceiverRegistered) return;
+        if (!lockable || !started || lockReceiverRegistered) return;
         if (!lockScreen()) return;
         android.content.IntentFilter lock = new android.content.IntentFilter();
         lock.addAction(android.content.Intent.ACTION_SCREEN_OFF);
@@ -2195,7 +2195,7 @@ public class MainActivity extends Activity {
         volumeHandler.removeCallbacks(stopLinkWhenLockSettles);
         if (panel != null) panel.cancelGuestLock();
         if (linkRetiring) stopLink();
-        if (phone) getSharedPreferences("panel", MODE_PRIVATE)
+        if (lockable) getSharedPreferences("panel", MODE_PRIVATE)
                 .unregisterOnSharedPreferenceChangeListener(lockPrefChanged);
         unregisterLockReceiver();
         if (visible == self) visible = null;

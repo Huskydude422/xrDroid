@@ -548,6 +548,12 @@ final class GuestFiles {
                 command.add("-lockscreen");
                 command.add(lockScreen);
             }
+            String look = OlderLook.argument(Device.current(c),
+                    c.getSharedPreferences("panel", Context.MODE_PRIVATE));
+            if (look != null) {
+                command.add("-look");
+                command.add(look);
+            }
             Pin.wrap(command);  // S20: off the M5 cores (#1961)
             Process p = new ProcessBuilder(command)
                     .redirectErrorStream(true)

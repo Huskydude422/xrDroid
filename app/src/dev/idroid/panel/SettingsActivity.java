@@ -2306,11 +2306,24 @@ public final class SettingsActivity extends Activity {
                 });
             });
             ui.footer(cutoutGroup, getString(R.string.settings_island_note));
-            ui.switchRow(group(null), getString(R.string.settings_lock_screen),
-                    getString(R.string.settings_lock_screen_detail),
-                    panelPrefs.getBoolean(LockScreen.LOCK_PREF, false),
+        }
+        // iOS's own lock, as the user leaves: the iPhones' and the iPad (6th generation)'s.
+        if (current.companion()) ui.switchRow(group(null), getString(R.string.settings_lock_screen),
+                getString(R.string.settings_lock_screen_detail),
+                panelPrefs.getBoolean(LockScreen.LOCK_PREF, false),
+                (button, checked) -> panelPrefs.edit()
+                        .putBoolean(LockScreen.LOCK_PREF, checked).apply());
+        if (OlderLook.available(current)) {
+            LinearLayout look = group(getString(R.string.look));
+            ui.switchRow(look, getString(R.string.look_no_glass), getString(R.string.look_no_glass_detail),
+                    panelPrefs.getBoolean(OlderLook.noGlass(current), false),
                     (button, checked) -> panelPrefs.edit()
-                            .putBoolean(LockScreen.LOCK_PREF, checked).apply());
+                            .putBoolean(OlderLook.noGlass(current), checked).apply());
+            ui.switchRow(look, getString(R.string.look_old_tables), getString(R.string.look_old_tables_detail),
+                    panelPrefs.getBoolean(OlderLook.oldTables(current), false),
+                    (button, checked) -> panelPrefs.edit()
+                            .putBoolean(OlderLook.oldTables(current), checked).apply());
+            ui.footer(look, getString(R.string.display_next_boot));
         }
         g = group(getString(R.string.panel_brightness));
         android.widget.SeekBar brightness = new android.widget.SeekBar(this);

@@ -31,4 +31,9 @@
     <string name="phone_quality_auto_resolved">Auto · %1$d× · %2$s</string>
     <string name="settings_lock_screen">Lock Screen</string>
     <string name="settings_lock_screen_detail">Locks iOS when you leave xrDroid or Android\'s screen turns off, and wakes it to its own Lock Screen when you return. Swipe up to unlock. There is no guest passcode, so this is not protection; Android\'s lock is. Restart iOS after turning this on or off.</string>
+    <string name="look">Older looks</string>
+    <string name="look_no_glass">Turn off Liquid Glass</string>
+    <string name="look_no_glass_detail">Turns off every Liquid Glass (Solarium) feature flag, so iOS looks like iOS 18.</string>
+    <string name="look_old_tables">Lists from before iOS 15</string>
+    <string name="look_old_tables_detail">Brings back the list style iOS had before iOS 15, in apps that leave the style to iOS.</string>
 </resources>
