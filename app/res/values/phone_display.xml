@@ -33,7 +33,7 @@
     <string name="settings_lock_screen_detail">Locks iOS when you leave xrDroid or Android\'s screen turns off, and wakes it to its own Lock Screen when you return. Swipe up to unlock. There is no guest passcode, so this is not protection; Android\'s lock is. Restart iOS after turning this on or off.</string>
     <string name="look">Older looks</string>
     <string name="look_no_glass">Turn off Liquid Glass</string>
-    <string name="look_no_glass_detail">Turns off every Liquid Glass (Solarium) feature flag, so apps look as they did in iOS 18. The dock and Control Center, which have no older look left in iOS 27, get a plain blur.</string>
+    <string name="look_no_glass_detail">Turns off every Liquid Glass (Solarium) feature flag, so apps, the Home Screen and Control Center look as they did in iOS 18, with its blurs and keyboard.</string>
     <string name="look_old_tables">Lists from before iOS 15</string>
     <string name="look_old_tables_detail">Settings and other apps show lists from edge to edge, without the rounded insets.</string>
 </resources>

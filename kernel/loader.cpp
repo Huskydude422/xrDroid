@@ -137,13 +137,6 @@ bool g_cache_subtype = false;
 bool needs_subtype() {
   return identity::phone() && iokit::g_artwork_subtype && !identity::keeps_pad(g_exe_path);
 }
-// iOS without Liquid Glass has no other look for what SpringBoard draws, the dock and Control
-// Center: that process keeps it, in the form UIKit has for slower devices (idroid-look-home).
-bool g_cache_home_look = false;
-bool needs_home_look() {
-  return identity::phone() &&
-         strcmp(g_exe_path, "/System/Library/CoreServices/SpringBoard.app/SpringBoard") == 0;
-}
 bool g_cache_overflow = false;
 std::vector<readahead::CacheImage> g_cache_index;
 
@@ -532,9 +525,9 @@ void restore_metal_compositor() {
 // for a phone process without Metal, idroid-cpu-apps supplies app fallbacks. idroid-always is
 // for what a system needs with a GPU too (HEVC has no encoder: a wallpaper is saved as PNG).
 // idroid-subtype is for an iPhone with another's artwork subtype (--artwork-subtype): the
-// iPhone SE as an iPhone X gives every app the whole of its taller screen. The two of an
-// older look are there only where Settings asked for it: idroid-look is every program's (the
-// lists from before iOS 15), idroid-look-home SpringBoard's alone (without Liquid Glass).
+// iPhone SE as an iPhone X gives every app the whole of its taller screen. The two of the
+// older looks are there only where Settings asked for them: idroid-look has the lists from
+// before iOS 15, idroid-look-glass the blurs and the keyboard of iOS without Liquid Glass.
 // Their terminators keep a short read from installing a partial overlay.
 void apply_cache_words(const char* host_dir, const char* file) {
   char p[path::kMax];
@@ -550,7 +543,7 @@ void apply_cache_words(const char* host_dir, const char* file) {
   if (n < 38 || n == sizeof(text) - 1 || memchr(text, 0, n)) return;
   if (strcmp(file, "idroid-cpu") == 0 || strcmp(file, "idroid-cpu-apps") == 0 ||
       strcmp(file, "idroid-always") == 0 || strcmp(file, "idroid-subtype") == 0 ||
-      strcmp(file, "idroid-look") == 0 || strcmp(file, "idroid-look-home") == 0) {
+      strcmp(file, "idroid-look") == 0 || strcmp(file, "idroid-look-glass") == 0) {
     if (memcmp(text + n - 4, "end\n", 4) != 0) return;
     n -= 4;
   }
@@ -1322,9 +1315,10 @@ void map_shared_cache(const char* guest_dir) {
   if (identity::ios()) apply_cache_words(host, "idroid-always");
   g_cache_subtype = needs_subtype();
   if (g_cache_subtype) apply_cache_words(host, "idroid-subtype");
-  if (identity::phone()) apply_cache_words(host, "idroid-look");
-  g_cache_home_look = needs_home_look();
-  if (g_cache_home_look) apply_cache_words(host, "idroid-look-home");
+  if (identity::phone()) {
+    apply_cache_words(host, "idroid-look");
+    apply_cache_words(host, "idroid-look-glass");
+  }
   g_cache_cpu_apps = needs_cpu_apps();
   if (g_cache_cpu_apps) apply_cache_words(host, "idroid-cpu-apps");
   if (identity::phone()) set_counter_rate();
@@ -1431,7 +1425,7 @@ void reset_and_map_shared_cache(const char* guest_dir) {
   // One thread now: a lock another thread held at fork is no one's.
   g_pacga_lock.clear();
   if (g_cache_ready && g_cache_metal == needs_metal() && g_cache_cpu_apps == needs_cpu_apps() &&
-      g_cache_subtype == needs_subtype() && g_cache_home_look == needs_home_look() &&
+      g_cache_subtype == needs_subtype() &&
       !vm::ro_cache_dirty() && strcmp(guest_dir, g_cache_dir) == 0) {
     vm::reset_keeping(g_ro_ranges, g_nro_ranges);
     g_nknown = 0;

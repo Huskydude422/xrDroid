@@ -17,7 +17,7 @@ import (
 // The older looks iOS still has the code of: the one from before Liquid Glass, and the lists from
 // before iOS 15. Both are behind feature flags (/System/Library/FeatureFlags), turned off in the
 // Data volume's overrides, which FeatureFlags reads before the firmware's own value. What the
-// flags no longer reach takes a few words of the shared cache (cache.go: oldLists, noGlassHome).
+// flags no longer reach takes a few words of the shared cache (cache.go: oldLists, noGlass).
 
 // featureFlagsDir holds the overrides, a file for each domain.
 const featureFlagsDir = "private/var/preferences/FeatureFlags/Domain"
@@ -50,7 +50,7 @@ var tableFlags = map[string][]string{
 // syncLook turns the flags of the looks asked for off, and back on those an earlier start of
 // this turned off that are asked for no more.
 func syncLook(root string, noSolarium, oldTables bool) error {
-	// Before the flags: without its patches SpringBoard is not to lose Liquid Glass.
+	// Before the flags: without the patches nothing is to lose Liquid Glass.
 	if err := syncLookPatches(root, noSolarium, oldTables); err != nil {
 		return err
 	}
@@ -61,7 +61,7 @@ func syncLook(root string, noSolarium, oldTables bool) error {
 func syncLookPatches(root string, noSolarium, oldTables bool) error {
 	dir := filepath.Join(root, "private/preboot/Cryptexes/OS", iosCacheDir)
 	var failed error
-	for name, on := range map[string]bool{lookHomeFile: noSolarium, lookFile: oldTables} {
+	for name, on := range map[string]bool{lookGlassFile: noSolarium, lookFile: oldTables} {
 		var err error
 		if on {
 			err = saveCPUFile(filepath.Join(dir, cacheMainIn(dir)), dir, phoneCacheUUID, name)

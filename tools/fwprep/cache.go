@@ -59,7 +59,7 @@ type codePatch struct {
 	always      bool   // apply privately on iOS with or without a GPU (alwaysFile), with cpuSubcache
 	subtype     bool   // apply privately where the device has another's artwork subtype (subtypeFile), with cpuSubcache
 	oldLists    bool   // apply privately where the lists from before iOS 15 are asked for (lookFile), with cpuSubcache
-	noGlassHome bool   // apply to SpringBoard where Liquid Glass is turned off (lookHomeFile), with cpuSubcache
+	noGlass     bool   // apply privately where Liquid Glass is turned off (lookGlassFile), with cpuSubcache
 	withGPU     bool   // not a GPU disable: kept where ikernel restores a cache's list for its GPU
 	phone       bool   // only on the known phone cache, plus the known pad if alsoPad
 	alsoPad     bool   // the same target verified in padCacheUUID
@@ -98,17 +98,26 @@ var codePatches = []codePatch{
 	// is a known one makes room: cmp x20, #2; csinc x20, x20, xzr, ne; mov x23, x20.
 	{addr: 0x184B76EC0, cpuSubcache: ".01", oldLists: true, sum: "fece8dc14950f45211120ba5dab9fe2ebbbd441b7ddeed62a91fad7439bb45a0",
 		words: []uint32{0xF1000A9F, 0x9A9F1694, 0xAA1403F7}},
-	// UIKitCore, in SpringBoard alone, with Liquid Glass turned off: iOS 27's dock and Control
-	// Center have no other look and are drawn solid black and white then. SpringBoard keeps
-	// Liquid Glass (_UISolariumEnabled, _UISolariumFeatureFlagEnabled) in the blurred form UIKit
-	// has for want of the glass (_UISolariumUseFallbackMaterial, an internal preference's):
-	// mov w0, #1; ret.
-	{addr: 0x18476F140, cpuSubcache: ".01", noGlassHome: true, sum: "55c02917cd893f88062ed772bb85fb3b6d100d759caf72282740645e733312f2",
-		words: []uint32{0x52800020, 0xD65F03C0}},
-	{addr: 0x1848E153C, cpuSubcache: ".01", noGlassHome: true, sum: "d137982a477b9893d5827ae052b7a4bf3b3cb7f2a91f8a0a6fccf55a0f2b8cae",
-		words: []uint32{0x52800020, 0xD65F03C0}},
-	{addr: 0x18495BB74, cpuSubcache: ".01", noGlassHome: true, sum: "fa69285c8fe99ce3eacb700ad30f117f2df9484ea328726d30ec1d955dd76bb4",
-		words: []uint32{0x52800020, 0xD65F03C0}},
+	// UIKitCore, in every program, with Liquid Glass turned off: what asks for glass by name, such
+	// as SpringBoard's dock, got a plain background color then. The same function has the blur of
+	// iOS 18's bars (effectWithStyle: system chrome material), for a device too slow for glass:
+	// always go there.
+	{addr: 0x18495C828, cpuSubcache: ".01", noGlass: true, sum: "04f52c2db91cacea4137a800364977efc38b5c54022b2db7ea92dde64866d4da",
+		words: []uint32{branch(0x18495C828, 0x18495C854)}},
+	// The keyboard of iOS 18, keys and backdrop: iOS 27's -[UIKeyboardPreferencesController
+	// colorAdaptiveKeyboardEnabled] is always YES, which is the one drawn for glass behind it.
+	// mov w0, #0.
+	{addr: 0x184BE6B5C, cpuSubcache: ".01", noGlass: true, sum: "6f048efdbe0ccddd5bae54c2cc2a016eefe51de703c28bfa80993f8e1f90c5aa",
+		words: []uint32{0x52800000}},
+	// NotesShared: the editor's toolbar of iOS 18 for the floating bar of iOS 26, which does not show
+	// without glass. _ICInternalSettingsIsSelectionAwareFormatBarEnabled's answer: mov w0, #0.
+	{addr: 0x1C15046C4, cpuSubcache: ".17", noGlass: true, sum: "1b0f742c5444674b6b3160b5f93569ee6f156048760b477c45288895b7230d9a",
+		words: []uint32{0x52800000}},
+	// SpotlightUIInternal: -[SPUISearchHeader init] without glass puts the blur below the search
+	// field, which is in a view of its own beside it: UIKit then puts the blur on top, over the
+	// text. Put it below the field's view: mov x3, x22.
+	{addr: 0x1D551488C, cpuSubcache: ".21", noGlass: true, sum: "5212e99a8ff4bc0b7eef7067c3c69f0934eae348bf91c2cc143d4fafdb19bad3",
+		words: []uint32{0xAA1603E3}},
 	// QuartzCore: no Metal device exists, so the window server composites in software.
 	// CA::WindowServer::AccelServer::renderer() becomes a jump to Server::sw_renderer()
 	// (the CPU renderer every server carries); render_update/render_surface take whatever
@@ -1547,10 +1556,10 @@ const alwaysFile = "idroid-always"
 // an iPhone X, or the 6th generation iPad as an iPhone, settings of the app's that a boot can change.
 const subtypeFile = "idroid-subtype"
 
-// The patches of an older look (look.go), there only while Settings asks for it: every program's,
-// and SpringBoard's own.
+// The patches of the older looks (look.go), there only while Settings asks for them: the lists
+// from before iOS 15, and iOS without Liquid Glass.
 const lookFile = "idroid-look"
-const lookHomeFile = "idroid-look-home"
+const lookGlassFile = "idroid-look-glass"
 
 // Also runs on an existing install from fwprep job. Only read the
 // subcaches the overlay uses, and never rebase or modify them.
@@ -1596,8 +1605,8 @@ func overlayFile(p codePatch) string {
 		return subtypeFile
 	case p.oldLists:
 		return lookFile
-	case p.noGlassHome:
-		return lookHomeFile
+	case p.noGlass:
+		return lookGlassFile
 	case p.cpuApp:
 		return cpuAppsFile
 	}

@@ -111,7 +111,7 @@ func TestSyncLookFlagsKeepsForeignOff(t *testing.T) {
 	}
 }
 
-// Without its patches SpringBoard has no dock or Control Center to show once Liquid Glass is off.
+// Without its patches the dock and Control Center are of one plain color once Liquid Glass is off.
 func TestSyncLookNeedsPatches(t *testing.T) {
 	root := t.TempDir()
 	if err := syncLook(root, false, false); err != nil {
@@ -127,7 +127,7 @@ func TestSyncLookNeedsPatches(t *testing.T) {
 	if err := os.MkdirAll(dir, 0755); err != nil {
 		t.Fatal(err)
 	}
-	for _, name := range []string{lookFile, lookHomeFile} {
+	for _, name := range []string{lookFile, lookGlassFile} {
 		if err := os.WriteFile(filepath.Join(dir, name), []byte("end\n"), 0644); err != nil {
 			t.Fatal(err)
 		}
@@ -135,7 +135,7 @@ func TestSyncLookNeedsPatches(t *testing.T) {
 	if err := syncLook(root, false, false); err != nil {
 		t.Fatal(err)
 	}
-	for _, name := range []string{lookFile, lookHomeFile} {
+	for _, name := range []string{lookFile, lookGlassFile} {
 		if _, err := os.Stat(filepath.Join(dir, name)); !os.IsNotExist(err) {
 			t.Errorf("%s is still there: %v", name, err)
 		}
