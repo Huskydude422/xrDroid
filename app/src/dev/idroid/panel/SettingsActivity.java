@@ -155,7 +155,6 @@ public final class SettingsActivity extends Activity {
                 displayManager.registerDisplayListener(desktopDisplayListener, new Handler(Looper.getMainLooper()));
             }
         }
-        if (panelPrefs == null) panelPrefs = getSharedPreferences("panel", MODE_PRIVATE);
         panelPrefs.registerOnSharedPreferenceChangeListener(panelPrefListener);
         if (Device.current(this) == Device.MAC) refreshMacTouchIfVisible();
     }
@@ -247,7 +246,7 @@ public final class SettingsActivity extends Activity {
         KeyboardCapture.removeStatusListener(privilegeChanged);
         diagnostics.pause();
         if (displayManager != null) displayManager.unregisterDisplayListener(desktopDisplayListener);
-        if (panelPrefs != null) panelPrefs.unregisterOnSharedPreferenceChangeListener(panelPrefListener);
+        panelPrefs.unregisterOnSharedPreferenceChangeListener(panelPrefListener);
         if (crashes != null) crashes.dismiss();
         if (activeBootstrapDialog != null) {
             activeBootstrapDialog.dismiss();
@@ -348,6 +347,7 @@ public final class SettingsActivity extends Activity {
     protected void onCreate(Bundle saved) {
         if (ThemePrefs.monet(this)) setTheme(R.style.Theme_Idroid_Monet);
         super.onCreate(saved);
+        panelPrefs = getSharedPreferences("panel", MODE_PRIVATE);  // the pages drawn below read it
         appliedModel = Device.current(this).model;
         WindowBrightness.apply(this);
         ui = new Ui(this);
