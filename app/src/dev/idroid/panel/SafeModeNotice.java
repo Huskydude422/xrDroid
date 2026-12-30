@@ -67,14 +67,16 @@ final class SafeModeNotice {
 
         final Context app = activity.getApplicationContext();
         final String title = app.getString(R.string.safemode_title);
-        final String message;
+        String text;
         if (culprit.isEmpty() || "unknown".equals(culprit)) {
-            message = app.getString(R.string.safemode_body_unknown);
+            text = app.getString(R.string.safemode_body_unknown);
         } else if (exact) {
-            message = app.getString(R.string.safemode_body_culprit, culprit);
+            text = app.getString(R.string.safemode_body_culprit, culprit);
         } else {
-            message = app.getString(R.string.safemode_body_loaded, culprit);
+            text = app.getString(R.string.safemode_body_loaded, culprit);
         }
+        // The package manager of the systems before iOS 27.
+        final String message = Device.current(app).unifiedDaemon() ? text : text.replace("Irisin", "Sileo");
 
         postNotification(app, title, message);
         activity.runOnUiThread(() -> {

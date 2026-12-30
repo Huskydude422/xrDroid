@@ -206,7 +206,7 @@ static void exerciseJBSync(void) {
                         return required && realDirectory(path);
                       }, ^(NSString *stage, NSString *detail) {});
   };
-  assert([tryIPA(YES) containsString:@"Remove it in Sileo"]);
+  assert([tryIPA(YES) containsString:@"Remove it in its package manager"]);
   assert(realDirectory(ipaBundle) && absent(at(ipaJob, @".install.plist")));
   assert([installDictionary(at(sileoInstalled, @"Info.plist"))[@"CFBundleVersion"] isEqual:@"1"]);
   assert([[NSString stringWithContentsOfFile:at(sileoInstalled, @"giveMeRoot")
@@ -451,6 +451,25 @@ static void exerciseReseal(NSString *self) {
   assert([fm removeItemAtPath:root error:nil]);
 }
 
+static mode_t modeOf(NSString *path) {
+  struct stat st;
+  assert(stat(path.fileSystemRepresentation, &st) == 0);
+  return st.st_mode & 07777;
+}
+// An app's files become executable; what a link in it names keeps its mode.
+static void exerciseModes(void) {
+  NSString *root = at(NSTemporaryDirectory(),NSUUID.UUID.UUIDString);
+  NSString *inside = at(root,@"New.app/tool"), *link = at(root,@"New.app/link"), *outside = at(root,@"outside");
+  makeDir(at(root,@"New.app"));
+  assert(markInstall(root,@"outside") && markInstall(root,@"New.app/tool"));
+  assert(chmod(outside.fileSystemRepresentation, 0600) == 0 && chmod(inside.fileSystemRepresentation, 0600) == 0);
+  assert(symlink("../outside", link.fileSystemRepresentation) == 0);
+  makeExecutable(inside);
+  makeExecutable(link);
+  assert(modeOf(inside) == 0755 && modeOf(outside) == 0600);
+  assert([NSFileManager.defaultManager removeItemAtPath:root error:nil]);
+}
+
 int main(int argc, char **argv) {
   (void)argc;
   @autoreleasepool {
@@ -466,6 +485,7 @@ int main(int argc, char **argv) {
     for (int i=0;i<=9;i++) { exercise(i,NO); exercise(i,YES); }
     assert(!appName(@"../escape.app") && !appName(@"/foo.app") && !appName(@".app"));
     exerciseJBSync();
+    exerciseModes();
     exerciseReseal(@(argv[0]));
     puts("20 install cases, JB app sync rollback/scan checks, an edited app's seal, plus isolated inbox state passed");
     puts("done");

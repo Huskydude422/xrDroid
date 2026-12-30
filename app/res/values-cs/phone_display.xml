@@ -4,7 +4,6 @@
     <string name="display_next_boot">Projeví se při příštím spuštění iPhonu.</string>
     <string name="phone_zoom">Velikost rozhraní</string>
     <string name="phone_quality">Kvalita vykreslování</string>
-    <string name="phone_quality_no_clock">bez hodin ve stavovém řádku</string>
     <string name="phone_pixel_perfect">Zobrazení pixel po pixelu</string>
     <string name="phone_pixel_perfect_detail">Vystředí displej iPhonu v měřítku 1:1 s černými pruhy, pokud se vejde. V menších oknech jej zmenší.</string>
     <string name="phone_points">Šířka %1$d pt · méně bodů zvětší rozhraní</string>
@@ -14,8 +13,6 @@
     <string name="phone_points_auto_min">Automaticky · %1$d pt (%2$s při %3$d×, nejmenší šířka)</string>
     <string name="phone_points_auto_fallback">Automaticky · %1$d pt (%2$s při %3$d×)</string>
     <string name="phone_points_auto_cpu">Automaticky · při použití CPU %1$d pt (%2$s při 2×)</string>
-    <string name="phone_next_boot">Uloženo. Pro použití vynutíte zastavení xrDroidu v nastavení aplikací Androidu a znovu jej otevřete. Výchozí je 390 pt při 3×.</string>
-    <string name="phone_quality_auto">Automaticky · 2× při aktivním spořiči baterie Androidu při spuštění, jinak 3×</string>
     <string name="phone_points_iphone14">iPhone 14 · 390 × 844 pt pro aplikace s překryvem klávesnice</string>
     <string name="phone_immersive">Pohlcující</string>
     <string name="phone_immersive_detail">Dává rozvržení iPhonu více svislého prostoru na telefonech delších než 21:9 (až 22.5:9), takže obraz zachová poměr stran a vyplní displej bez černých pruhů. Předvolba iPhone 14 zůstává na 390 × 844 pt, takže pruhy mohou zůstat. Projeví se při příštím spuštění iPhonu. Zobrazení pixel na pixel stále centruje obraz 1:1.</string>

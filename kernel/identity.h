@@ -22,10 +22,12 @@ struct Identity {
   // hw.cpufamily and the commpage's: CPUFAMILY_ARM_BLIZZARD_AVALANCHE (A15), from XNU's
   // public mach/machine.h. An A12 root says CPUFAMILY_ARM_VORTEX_TEMPEST (0x07d34b9f).
   uint32_t cpu_family = 0xda33d83d;
-  // hw.cpusubtype and the host's: CPU_SUBTYPE_ARM64E (2), or CPU_SUBTYPE_ARM64_V8 (1) for an
-  // older chip's firmware, whose code is plain arm64 (an iPhone SE's A9), as XNU reports ARMv8.
-  uint32_t cpu_subtype = 2;
   uint32_t panel_width = 1170, panel_height = 2532, panel_ppi = 460;
+  // The architecture subtype reported by hw.cpusubtype and host_info: arm64e (2) on the
+  // existing firmwares, arm64e_x1 (12) on an Armv9.5 firmware, CPU_SUBTYPE_ARM64_V8 (1) on an
+  // older chip's, whose code is plain arm64 (an iPhone SE's A9).
+  uint32_t cpu_subtype = 2;
+  char boot_args[64] = "";  // kern.bootargs
 };
 
 // Optional iOS device model identifier override (e.g. "iPhone16,2", "iPad16,6") for this boot.
@@ -62,6 +64,7 @@ const Identity& get();
 // Whether the root is a phone's (the firmware iDroid was made for), a watch's, an Apple TV's, or a Mac's.
 bool phone();
 bool watch();
+bool vision();  // Monocular Apple Vision Pro (N301AP).
 bool homeview();
 bool tv();  // tvOS family, including HomeView
 bool mac();

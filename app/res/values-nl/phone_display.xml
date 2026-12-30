@@ -4,7 +4,6 @@
     <string name="display_next_boot">Wordt toegepast bij de volgende herstart van de iPhone.</string>
     <string name="phone_zoom">Interfacegrootte</string>
     <string name="phone_quality">Renderingkwaliteit</string>
-    <string name="phone_quality_no_clock">geen klok in de statusbalk</string>
     <string name="phone_pixel_perfect">Pixel-perfecte weergave</string>
     <string name="phone_pixel_perfect_detail">Centreert het iPhone-scherm op 1:1 met zwarte balken wanneer het past. Schaalt het omlaag om in kleinere vensters te passen.</string>
     <string name="phone_points">%1$d pt breed · minder punten vergroten de interface</string>
@@ -14,8 +13,6 @@
     <string name="phone_points_auto_min">Auto · %1$d pt (%2$s op %3$d×, kleinste breedte)</string>
     <string name="phone_points_auto_fallback">Auto · %1$d pt (%2$s op %3$d×)</string>
     <string name="phone_points_auto_cpu">Auto · bij gebruik van CPU, %1$d pt (%2$s op 2×)</string>
-    <string name="phone_next_boot">Opgeslagen. Stop xrDroid geforceerd in de Android-app-instellingen en open de app opnieuw om dit toe te passen. Standaard is 390 pt op 3×.</string>
-    <string name="phone_quality_auto">Auto · 2× met Android Batterijbesparing bij opstarten, anders 3×</string>
     <string name="phone_points_iphone14">iPhone 14 · 390 × 844 pt voor apps met toetsenbordoverlap</string>
     <string name="phone_immersive">Meeslepend</string>
     <string name="phone_immersive_detail">Geeft de iPhone-indeling meer verticale ruimte op telefoons langer dan 21:9, tot 22.5:9, zodat het beeld zijn verhouding behoudt en het scherm vult zonder zwarte balken. De voorinstelling iPhone 14 blijft 390 × 844 pt, dus daar kunnen nog balken verschijnen. Geldt bij de volgende start van iPhone. Pixel-perfecte weergave centreert het beeld nog steeds op 1:1.</string>

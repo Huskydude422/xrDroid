@@ -22,22 +22,22 @@ Signed-off-by: iDroid <idroid@localhost>
  2 files changed, 15 insertions(+)
 
 diff --git a/crates/reims-vgpu/src/graphics/decode/cmdbuf.rs b/crates/reims-vgpu/src/graphics/decode/cmdbuf.rs
-index e173438a12aaa105fb027098bdc2b75de933e14f..d360f473de8d166497d2f5931d2aba42c9a19671 100644
+index 06148e0758101d6dd4c15f05c8d196c127e1eae0..e51668ae7b774423ca0ad54184786b4fe2e2d667 100644
 --- a/crates/reims-vgpu/src/graphics/decode/cmdbuf.rs
 +++ b/crates/reims-vgpu/src/graphics/decode/cmdbuf.rs
-@@ -2704,6 +2704,7 @@ impl<P: Platform> GraphicsDecoder<P> {
+@@ -2938,6 +2938,7 @@ impl<P: Platform> GraphicsDecoder<P> {
                  };
                  (room + 1).min(most)
              })
 +            .filter(|_| !super::split::one_walk())
-             .and_then(|most| deal(ops, self.deal_min_bytes(), self.deal_chunk_bytes(), most));
-         let walked = match cuts {
-             Some(cuts) => self.walk_dealt(
+             .and_then(|most| {
+                 let chunks = [
+                     self.deal_chunk_bytes(),
 diff --git a/crates/reims-vgpu/src/graphics/decode/split.rs b/crates/reims-vgpu/src/graphics/decode/split.rs
-index 194a031914f9cf953d46242dfdc44de0fcef8828..ff912bf2726942f1cffabc2b739b2364ba2d8f43 100644
+index fc0251ba1fabb07559eb74be7df6656d27d3c6f1..e176ba461505ee03f68d0a5168b31db58636242f 100644
 --- a/crates/reims-vgpu/src/graphics/decode/split.rs
 +++ b/crates/reims-vgpu/src/graphics/decode/split.rs
-@@ -268,6 +268,13 @@
+@@ -312,6 +312,13 @@
  //! is the buffer's last part. The runtime takes command buffers of one queue encoded on several
  //! threads at once and committed in order from one (metal2vulkan's answer, 11-14).
  //!
@@ -51,7 +51,7 @@ index 194a031914f9cf953d46242dfdc44de0fcef8828..ff912bf2726942f1cffabc2b739b2364
  //! What stays as it was is what a walk in parts keeps (above): the parts run in their order on
  //! the queue, their outcome is all of theirs, the last part carries the buffer's handlers,
  //! records and tickets, and the context's gate is held from its first part's commit to its last.
-@@ -368,6 +375,13 @@ pub(crate) enum Estimate {
+@@ -529,6 +536,13 @@ pub(crate) enum Estimate {
      Untimed,
  }
  
@@ -62,6 +62,6 @@ index 194a031914f9cf953d46242dfdc44de0fcef8828..ff912bf2726942f1cffabc2b739b2364
 +    *ONE.get_or_init(|| std::env::var_os("REIMS_VGPU_ONE_WALK").is_some())
 +}
 +
- impl Estimate {
-     /// Whether a walk cuts its part at an encoder's end, the part walked `walked`, `behind`
-     /// incomplete work its queue committed ("How many parts").
+ /// A part of a buffer, as its GPU time is estimated ([`Pace`]).
+ #[derive(Clone, Copy, Debug)]
+ pub(crate) struct Part {

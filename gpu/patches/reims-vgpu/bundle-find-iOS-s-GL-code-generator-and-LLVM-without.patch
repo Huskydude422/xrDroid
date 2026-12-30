@@ -21,10 +21,10 @@ Signed-off-by: iDroid <idroid@localhost>
  1 file changed, 16 insertions(+), 3 deletions(-)
 
 diff --git a/guest/bundle/src/RgfxGLLowering.cpp b/guest/bundle/src/RgfxGLLowering.cpp
-index 87d26a8939ee0095e45a50908e7b748278852b64..c053156b2b9d3f8ff9c53576a6b6e390c32f3a24 100644
+index 7f81d3bb5cffa3747c462a11240d8d58e5e2d6f5..e550c98a9e590539a649bfbee4acb20bf488d563 100644
 --- a/guest/bundle/src/RgfxGLLowering.cpp
 +++ b/guest/bundle/src/RgfxGLLowering.cpp
-@@ -28,6 +28,12 @@ constexpr char kPlugins[] = "/System/Library/Frameworks/OpenGLES.framework/libGL
+@@ -29,6 +29,12 @@ constexpr char kPlugins[] = "/System/Library/Frameworks/OpenGLES.framework/libGL
  #else
  constexpr char kPlugins[] = "/System/Library/Extensions/AppleMetalOpenGLRenderer.bundle/Contents/PlugIns/libGLDPlugin";
  #endif
@@ -37,7 +37,7 @@ index 87d26a8939ee0095e45a50908e7b748278852b64..c053156b2b9d3f8ff9c53576a6b6e390
  constexpr char kBuiltins[] = "/System/Library/Extensions/AppleMetalOpenGLRenderer.bundle/Contents/Resources/GLDBuiltins.bc";
  // The version where GPUCompiler.framework's Current names none (measured: macOS 26.6.1, 26.7.1 and
  // 27.0.1 all ship 32023).
-@@ -108,9 +114,16 @@ Libraries &libraries()
+@@ -109,9 +115,16 @@ Libraries &libraries()
  	static std::once_flag once;
  	std::call_once(once, [] {
  		const std::string version = compilerVersion();

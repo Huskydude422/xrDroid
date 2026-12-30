@@ -47,6 +47,7 @@ void apply(const char* k, const char* v) {
   else if (!strcmp(k, "panel_height")) g_id.panel_height = static_cast<uint32_t>(atoi(v));
   else if (!strcmp(k, "panel_ppi")) g_id.panel_ppi = static_cast<uint32_t>(atoi(v));
   else if (!strcmp(k, "display_scale") && (atoi(v) == 2 || atoi(v) == 3)) g_scale = static_cast<unsigned>(atoi(v));
+  else if (!strcmp(k, "boot_args")) set(g_id.boot_args, sizeof g_id.boot_args, v);
 }
 
 }  // namespace
@@ -81,7 +82,7 @@ const Identity& get() {
 
 unsigned display_scale() {
   get();  // the identity's scale, before any display of this boot's replaces it
-  return g_scale;
+  return vision() ? 2 : g_scale;
 }
 
 bool configure_device_model(const char* model) {
@@ -199,6 +200,7 @@ bool tv() {
   return strncmp(g_root_machine, "AppleTV", 7) == 0 || homeview();
 }
 bool watch() { get(); return strncmp(g_root_machine, "Watch", 5) == 0; }
+bool vision() { get(); return strcmp(g_root_machine, "RealityDevice14,1") == 0; }
 bool mac() { get(); return strncmp(g_root_machine, "Mac", 3) == 0; }
 
 bool ios() { return phone() || strncmp(g_root_machine, "iPad", 4) == 0; }

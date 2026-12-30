@@ -55,8 +55,8 @@ final class MicLink {
 
     MicLink(MainActivity panel) { this.panel = panel; }
 
-    // 只有冷启动能增加输入设备。重连时只检查现有通道，不给运行中的系统补建。
-    static void prepare(Context c, File home) {
+    // The pipes are there from the first boot on, whatever the switch says: iOS always has a microphone.
+    static synchronized void prepare(Context c, File home) {
         for (String name : new String[]{PCM, DEMAND}) {
             try {
                 Os.mkfifo(new File(home, name).getPath(), 0600);
@@ -71,7 +71,7 @@ final class MicLink {
         if (!prepared(home)) removePipes(home);
     }
 
-    private static void removePipes(File home) {
+    private static synchronized void removePipes(File home) {
         for (String name : new String[]{PCM, DEMAND}) {
             String path = new File(home, name).getPath();
             try {
@@ -97,7 +97,7 @@ final class MicLink {
         }
     }
 
-    static boolean available(Context c) {
+    static synchronized boolean available(Context c) {
         return Device.current(c).companion() && prepared(Kernel.home(c));
     }
 

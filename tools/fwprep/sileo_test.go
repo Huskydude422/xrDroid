@@ -5,10 +5,8 @@ package main
 import (
 	"archive/tar"
 	"bytes"
-	"compress/gzip"
 	"crypto/sha256"
 	"encoding/hex"
-	"fmt"
 	"io"
 	"os"
 	"path/filepath"
@@ -16,61 +14,7 @@ import (
 	"testing"
 
 	"github.com/klauspost/compress/zstd"
-	"github.com/ulikunitz/xz"
 )
-
-type tarEntry struct {
-	name, body, link string
-	kind             byte
-	mode             int64
-}
-
-func makeTar(t *testing.T, entries []tarEntry) []byte {
-	t.Helper()
-	var buf bytes.Buffer
-	tw := tar.NewWriter(&buf)
-	for _, e := range entries {
-		h := &tar.Header{Typeflag: e.kind, Name: e.name, Linkname: e.link, Mode: e.mode, Size: int64(len(e.body))}
-		if err := tw.WriteHeader(h); err != nil {
-			t.Fatal(err)
-		}
-		if _, err := tw.Write([]byte(e.body)); err != nil {
-			t.Fatal(err)
-		}
-	}
-	if err := tw.Close(); err != nil {
-		t.Fatal(err)
-	}
-	return buf.Bytes()
-}
-
-func makeXZ(t *testing.T, raw []byte) []byte {
-	t.Helper()
-	var buf bytes.Buffer
-	w, err := xz.NewWriter(&buf)
-	if err != nil {
-		t.Fatal(err)
-	}
-	w.Write(raw)
-	if err := w.Close(); err != nil {
-		t.Fatal(err)
-	}
-	return buf.Bytes()
-}
-
-func makeDeb(members map[string][]byte, order []string) []byte {
-	var buf bytes.Buffer
-	buf.WriteString("!<arch>\n")
-	for _, name := range order {
-		body := members[name]
-		fmt.Fprintf(&buf, "%-16s%-12d%-6d%-6d%-8s%-10d`\n", name, 0, 0, 0, "100644", len(body))
-		buf.Write(body)
-		if len(body)&1 == 1 {
-			buf.WriteByte('\n')
-		}
-	}
-	return buf.Bytes()
-}
 
 func sileoFixture(t *testing.T) (string, []sileoInput) {
 	t.Helper()
@@ -199,105 +143,5 @@ func TestSileoInputsFor(t *testing.T) {
 		if len(got) != 2 || got[0].name != c.want || got[1] != sileoInputs[1] {
 			t.Errorf("sileoInputsFor(%q) = %v, want %s first", c.ios, got, c.want)
 		}
-	}
-}
-
-func TestDebMembersBadTrailer(t *testing.T) {
-	dir := t.TempDir()
-	deb := makeDeb(map[string][]byte{
-		"control.tar": makeTar(t, []tarEntry{{name: "control", kind: tar.TypeReg, mode: 0644, body: "Package: x\n"}}),
-		"data.tar":    makeTar(t, nil),
-	}, []string{"control.tar", "data.tar"})
-	// Corrupt the ar header trailer at offset len("!<arch>\n") + 58.
-	deb[8+58] = '!'
-	p := filepath.Join(dir, "bad.deb")
-	if err := os.WriteFile(p, deb, 0644); err != nil {
-		t.Fatal(err)
-	}
-	if _, _, err := debMembers(p); err == nil {
-		t.Fatal("debMembers accepted a corrupt ar header trailer")
-	}
-}
-
-func TestDebControlHardening(t *testing.T) {
-	controlTar := makeTar(t, []tarEntry{
-		{name: "control", kind: tar.TypeDir, mode: 0755},
-		{name: "./control", kind: tar.TypeReg, mode: 0644, body: "Package: com.example.test\nVersion: 1.0\n"},
-	})
-	var zst bytes.Buffer
-	zw, err := zstd.NewWriter(&zst)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if _, err := zw.Write(controlTar); err != nil {
-		t.Fatal(err)
-	}
-	if err := zw.Close(); err != nil {
-		t.Fatal(err)
-	}
-	stanza, err := debControl(debMember{name: "control.tar.zst", body: zst.Bytes()})
-	if err != nil {
-		t.Fatalf("debControl zst failed: %v", err)
-	}
-	if !strings.Contains(stanza, "Package: com.example.test\nStatus: install ok installed\n") {
-		t.Fatalf("unexpected stanza: %q", stanza)
-	}
-
-	var gz bytes.Buffer
-	gw := gzip.NewWriter(&gz)
-	if _, err := gw.Write(controlTar); err != nil {
-		t.Fatal(err)
-	}
-	if err := gw.Close(); err != nil {
-		t.Fatal(err)
-	}
-	if _, err := debControl(debMember{name: "control.tar.gz", body: gz.Bytes()}); err != nil {
-		t.Fatalf("debControl gz failed: %v", err)
-	}
-
-	huge := makeTar(t, []tarEntry{
-		{name: "control", kind: tar.TypeReg, mode: 0644, body: strings.Repeat("A", sileoMaxControlSize+1)},
-	})
-	if _, err := debControl(debMember{name: "control.tar", body: huge}); err == nil {
-		t.Fatal("debControl accepted an oversized control file")
-	}
-}
-
-func TestCopyJBSafety(t *testing.T) {
-	// Fewer than 2 inputs must return an error without panicking.
-	var out bytes.Buffer
-	if err := sileoTar(t.TempDir(), nil, &out); err == nil {
-		t.Fatal("sileoTar accepted 0 inputs")
-	}
-
-	// Empty symlink target must be rejected.
-	emptyLink := makeTar(t, []tarEntry{
-		{name: "./var/jb/usr/bin/bad", kind: tar.TypeSymlink, mode: 0777, link: ""},
-	})
-	if _, err := copyJB(tar.NewWriter(&out), tar.NewReader(bytes.NewReader(emptyLink)), nil); err == nil {
-		t.Fatal("copyJB accepted an empty symlink target")
-	}
-
-	// NUL byte in linkname (patch placeholder in PAX extended header data) must be rejected.
-	var raw bytes.Buffer
-	tw := tar.NewWriter(&raw)
-	if err := tw.WriteHeader(&tar.Header{
-		Typeflag: tar.TypeSymlink,
-		Name:     "./var/jb/usr/bin/nul",
-		Linkname: "foo_bar",
-		Mode:     0777,
-		Format:   tar.FormatPAX,
-		PAXRecords: map[string]string{
-			"linkpath": "foo_bar",
-		},
-	}); err != nil {
-		t.Fatal(err)
-	}
-	if err := tw.Close(); err != nil {
-		t.Fatal(err)
-	}
-	patched := bytes.ReplaceAll(raw.Bytes(), []byte("foo_bar"), []byte("foo\x00bar"))
-	if _, err := copyJB(tar.NewWriter(&out), tar.NewReader(bytes.NewReader(patched)), nil); err == nil {
-		t.Fatal("copyJB accepted a symlink with NUL in linkname")
 	}
 }

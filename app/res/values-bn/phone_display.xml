@@ -4,7 +4,6 @@
     <string name="display_next_boot">পরবর্তী iPhone বুটে প্রযোজ্য হবে।</string>
     <string name="phone_zoom">ইন্টারফেসের আকার</string>
     <string name="phone_quality">রেন্ডারিং মান</string>
-    <string name="phone_quality_no_clock">স্ট্যাটাস বারে কোনো ঘড়ি নেই</string>
     <string name="phone_pixel_perfect">পিক্সেল-পারফেক্ট ডিসপ্লে</string>
     <string name="phone_pixel_perfect_detail">জায়গা থাকলে কালো বারসহ iPhone ডিসপ্লেকে 1:1 অনুপাতে কেন্দ্রে রাখে। ছোট উইন্ডোতে মানানসই করতে ছোট করে দেখায়।</string>
     <string name="phone_points">%1$d pt চওড়া · কম পয়েন্ট মানে বড় ইন্টারফেস</string>
@@ -14,8 +13,6 @@
     <string name="phone_points_auto_min">স্বয়ংক্রিয় · %1$d pt (%3$d× এ %2$s, সর্বনিম্ন প্রস্থ)</string>
     <string name="phone_points_auto_fallback">স্বয়ংক্রিয় · %1$d pt (%3$d× এ %2$s)</string>
     <string name="phone_points_auto_cpu">স্বয়ংক্রিয় · CPU ব্যবহার করলে, %1$d pt (2× এ %2$s)</string>
-    <string name="phone_next_boot">সেভ হয়েছে। প্রয়োগ করতে Android অ্যাপ সেটিংসে xrDroid জোর করে বন্ধ করুন এবং আবার খুলুন। ডিফল্ট হলো 3× এ 390 pt।</string>
-    <string name="phone_quality_auto">স্বয়ংক্রিয় · বুটের সময় Android ব্যাটারি সেভার চালু থাকলে 2×, অন্যথায় 3×</string>
     <string name="phone_points_iphone14">iPhone 14 · কিবোর্ড ওভারল্যাপ থাকা অ্যাপের জন্য 390 × 844 pt</string>
     <string name="phone_immersive">ইমার্সিভ</string>
     <string name="phone_immersive_detail">21:9-এর চেয়ে লম্বা (22.5:9 পর্যন্ত) ফোনে iPhone লেআউটের জন্য বেশি উল্লম্ব জায়গা দেয়, যাতে কালো বর্ডার ছাড়াই ছবি সঠিক অনুপাতে স্ক্রিন জুড়ে থাকে। iPhone 14 প্রিসেটটি 390 × 844 pt থাকে, তাই তাতে এখনও বর্ডার থাকতে পারে। পরবর্তী iPhone বুটে কার্যকর হবে। পিক্সেল-পারফেক্ট ডিসপ্লে এখনও 1:1 অনুপাতে কেন্দ্রে থাকে।</string>

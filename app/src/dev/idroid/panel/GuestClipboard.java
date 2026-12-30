@@ -84,7 +84,9 @@ final class GuestClipboard {
     }
 
     static void copy(Activity a, boolean toGuest) {
-        // Any iPhone: the iPhone XR and SE keep their inbox in their own home.
+        // The iOS device the app is now (the iPhone 14, or an iPhone XR or SE, which keep their
+        // inbox in their own home): its guest's home is the one asked, and the text it answers is
+        // kept only while the app is still that device.
         Device device = Device.current(a);
         if (busy || !device.companion()) return;
         busy = true;
@@ -107,6 +109,10 @@ final class GuestClipboard {
     }
 
     private static void transfer(Activity a, boolean toGuest, Device device) {
+        if (Device.current(a) != device) {
+            busy = false;
+            return;
+        }
         boolean mac = device == Device.MAC;
         ClipboardManager manager = a.getSystemService(ClipboardManager.class);
         CharSequence content = null;
@@ -120,10 +126,11 @@ final class GuestClipboard {
             }
         }
         String text = content == null ? "" : content.toString();
+        File home = device.home(a);
         new Thread(() -> {
             byte[] reply = new byte[mac ? HEADER + MAC_LIMIT : LIMIT];
             int result;
-            try { result = mac ? exchangeMac(device.home(a), text, reply) : launch(a, device.home(a), text, reply); }
+            try { result = mac ? exchangeMac(home, text, reply) : launch(a, home, text, reply); }
             catch (IOException | ErrnoException ex) { result = 0; }
             final int count = result;
             ui.post(() -> {
@@ -175,8 +182,7 @@ final class GuestClipboard {
         }
     }
 
-    private static int launch(Activity a, File home, String text, byte[] reply)
-            throws IOException, ErrnoException {
+    private static int launch(Activity a, File home, String text, byte[] reply) throws IOException, ErrnoException {
         if (text.getBytes(StandardCharsets.UTF_8).length > LIMIT - HEADER) return -1;
         File inbox = new InstallJobs(home).inbox;
         File selected = new File(inbox, ".clipboard-client");

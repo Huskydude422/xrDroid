@@ -28,7 +28,7 @@ static inline NSString* replaceIPA(NSString* tracking, NSString* entry, NSString
     if (![owners isKindOfClass:NSDictionary.class])
       return @"Cannot check Sileo package ownership. Retry after restarting the guest.";
     if (owners[ident])
-      return @"Sileo manages this app. Remove it in Sileo before installing the IPA.";
+      return @"A package manages this app. Remove it in its package manager before installing the IPA.";
   }
   return replaceInstall(entry, dir, ident, next, registered, info, rebuild, report);
 }
@@ -449,10 +449,7 @@ static inline void syncJailbreakApps(NSString* jbAppsDir, NSString* trackingPlis
       for (NSString* rel in [[fm enumeratorAtPath:stagingApp] allObjects]) {
         @autoreleasepool {
           NSString* full = [stagingApp stringByAppendingPathComponent:rel];
-          struct stat fst;
-          if (lstat(full.fileSystemRepresentation, &fst) == 0 && !S_ISLNK(fst.st_mode)) {
-            chmod(full.fileSystemRepresentation, 0755);
-          }
+          makeExecutable(full);
           if (signFn) {
             enum AdhocSignResult sr = signFn(full, infoCache);
             if (sr == ADHOC_SIGN_SIGNED) {

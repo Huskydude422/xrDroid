@@ -9,15 +9,15 @@ Upstream-Status: Pending
 Signed-off-by: iDroid <idroid@localhost>
 ---
  crates/metal2vulkan-runtime/README.md     | 3 ++-
- crates/metal2vulkan-runtime/src/device.rs | 4 ++--
+ crates/metal2vulkan-runtime/src/device.rs | 4 +++-
  crates/metal2vulkan-runtime/src/floor.rs  | 8 ++++++++
- 3 files changed, 12 insertions(+), 3 deletions(-)
+ 3 files changed, 13 insertions(+), 2 deletions(-)
 
 diff --git a/crates/metal2vulkan-runtime/README.md b/crates/metal2vulkan-runtime/README.md
-index f854441220e3c9642fdf47520b0b5e0726650046..f084c98557cf24782d9fb4e817f224b8ee160d61 100644
+index 1cbef8e714f3d537fe0fd9c5883108d9a409b79e..fe1386383ef2f68149e4b1d075c29325c8c7ae49 100644
 --- a/crates/metal2vulkan-runtime/README.md
 +++ b/crates/metal2vulkan-runtime/README.md
-@@ -10391,7 +10391,8 @@ A fragment function's raster order group on memory the function reads and writes
+@@ -12186,7 +12186,8 @@ A fragment function's raster order group on memory the function reads and writes
  texture or an argument buffer's member) runs inside the ordered pixel interlock
  (`PixelInterlockOrderedEXT`) where the device lists `VK_EXT_fragment_shader_interlock` and reports
  the feature below. Device creation enables both. Without the feature the translator refuses the
@@ -28,25 +28,25 @@ index f854441220e3c9642fdf47520b0b5e0726650046..f084c98557cf24782d9fb4e817f224b8
  pixel to interleave their accesses. Separate draws remain ordered.
  
 diff --git a/crates/metal2vulkan-runtime/src/device.rs b/crates/metal2vulkan-runtime/src/device.rs
-index d04ca8d1bc5c69841e3051afacd8e2f265790820..09bbc22260bd67cf4d79c65a93e681b1c29c9cc1 100644
+index b36ae353355f96c0e20f38b0d00f340973e45ab4..d43e67b732470ebaf9d386905ca3ab654d2f5045 100644
 --- a/crates/metal2vulkan-runtime/src/device.rs
 +++ b/crates/metal2vulkan-runtime/src/device.rs
-@@ -2555,8 +2555,8 @@ unsafe fn description(
+@@ -2391,7 +2391,9 @@ unsafe fn description(
+     described
          .and_then(|description| description.with_enabled(&floor::shader_enables(capabilities)))
          .map(|mut description| {
-             // A host of the small floor takes raster order groups unordered on a device
--            // without the fragment interlock ([`floor::small`]).
 -            description.unordered_raster_order_groups = floor::small();
++            // A host of the small floor takes raster order groups unordered on a device
 +            // without the fragment interlock ([`floor::unordered_groups`]).
 +            description.unordered_raster_order_groups = floor::unordered_groups();
-             description
-         })
-         .map_err(Error::translation)
+             description.quantize_to_f16_unusable =
+                 (capabilities.driver_bugs).contains(&DriverBug::QuantizeToF16);
+             if capabilities
 diff --git a/crates/metal2vulkan-runtime/src/floor.rs b/crates/metal2vulkan-runtime/src/floor.rs
-index 2825f6b5c1481dc8b615c4088c171fcbc941cdea..f98f1fb46a31d93abf31f7889264c7c64a0bb8fe 100644
+index 0975cd020bbf6ccd8e5a59c9be2058e156162bc9..789ab5a9f07856fae2151753d15c0dbbc408e9c7 100644
 --- a/crates/metal2vulkan-runtime/src/floor.rs
 +++ b/crates/metal2vulkan-runtime/src/floor.rs
-@@ -1065,6 +1065,14 @@ pub(crate) fn small() -> bool {
+@@ -1275,6 +1275,14 @@ pub(crate) fn small() -> bool {
      *SMALL.get_or_init(|| std::env::var_os("M2V_SMALL_FLOOR").is_some())
  }
  
@@ -59,5 +59,5 @@ index 2825f6b5c1481dc8b615c4088c171fcbc941cdea..f98f1fb46a31d93abf31f7889264c7c6
 +}
 +
  /// A compute workgroup's threads, in all and along each of the first two axes, under the
- /// small floor ([`small`]).
- pub(crate) const SMALL_WORKGROUP: u32 = 512;
+ /// small floor ([`small`]): what ARM's Mali-G76 has (its G78 has 512).
+ pub(crate) const SMALL_WORKGROUP: u32 = 384;
