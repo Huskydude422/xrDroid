@@ -35,19 +35,25 @@ static void removeRoot(const char *root) {
     }
 }
 
+static const char *testImage(uint32_t index) {
+    return index ? "/System/Library/Frameworks/UIKit.framework/UIKit" : "/usr/libexec/locationd";
+}
+
 static void testTweakTargets(void) {
     // No folder of tweaks there: the list alone decides.
     const char *root = "/nonexistent-root", *list = "v1\nexe akd\nid com.apple.Preferences\nend\n";
     const char info[] = "bplist00\0com.apple.Preferences\0", other[] = "com.apple.locationd";
-    assert(idroidTweaksMayWant(list, root, "akd", NULL, 0));
-    assert(!idroidTweaksMayWant(list, root, "akd2", NULL, 0));
-    assert(!idroidTweaksMayWant(list, root, "locationd", other, sizeof(other)));
-    assert(idroidTweaksMayWant(list, root, "locationd", info, sizeof(info)));
-    assert(idroidTweaksMayWant("v1\nall\nexe akd\nend\n", root, "locationd", NULL, 0));
+    assert(idroidTweaksMayWant(list, root, "akd", NULL, 0, testImage, 2));
+    assert(!idroidTweaksMayWant(list, root, "akd2", NULL, 0, testImage, 2));
+    assert(!idroidTweaksMayWant(list, root, "locationd", other, sizeof(other), testImage, 2));
+    assert(idroidTweaksMayWant(list, root, "locationd", info, sizeof(info), testImage, 2));
+    assert(idroidTweaksMayWant("v1\nall\nexe akd\nend\n", root, "locationd", NULL, 0, testImage, 2));
+    assert(idroidTweaksMayWant("v1\nlib /UIKit.framework/UIKit\nend\n", root, "locationd", NULL, 0, testImage, 2));
+    assert(!idroidTweaksMayWant("v1\nlib /Kit.framework/Kit\nend\n", root, "locationd", NULL, 0, testImage, 2));
     // Cut short, empty or of another kind: it says nothing.
-    assert(idroidTweaksMayWant("v1\nexe akd\n", root, "locationd", NULL, 0));
-    assert(idroidTweaksMayWant("", root, "locationd", NULL, 0));
-    assert(idroidTweaksMayWant("v2\nend\n", root, "locationd", NULL, 0));
+    assert(idroidTweaksMayWant("v1\nexe akd\n", root, "locationd", NULL, 0, testImage, 2));
+    assert(idroidTweaksMayWant("", root, "locationd", NULL, 0, testImage, 2));
+    assert(idroidTweaksMayWant("v2\nend\n", root, "locationd", NULL, 0, testImage, 2));
     // A folder that the list does not have, or not as it is now.
     char jb[] = "/tmp/hookstests-XXXXXX", path[PATH_MAX], text[PATH_MAX + 64];
     struct stat st;
@@ -57,11 +63,11 @@ static void testTweakTargets(void) {
     makeDir(jb, "/usr/lib/TweakInject");
     snprintf(path, sizeof(path), "%s/usr/lib/TweakInject", jb);
     assert(stat(path, &st) == 0);
-    assert(idroidTweaksMayWant(list, jb, "locationd", NULL, 0));
+    assert(idroidTweaksMayWant(list, jb, "locationd", NULL, 0, testImage, 2));
     snprintf(text, sizeof(text), "v1\ndir %lld %s\nexe akd\nend\n", (long long)st.st_mtime, path);
-    assert(!idroidTweaksMayWant(text, jb, "locationd", NULL, 0));
+    assert(!idroidTweaksMayWant(text, jb, "locationd", NULL, 0, testImage, 2));
     snprintf(text, sizeof(text), "v1\ndir %lld %s\nexe akd\nend\n", (long long)st.st_mtime - 9, path);
-    assert(idroidTweaksMayWant(text, jb, "locationd", NULL, 0));
+    assert(idroidTweaksMayWant(text, jb, "locationd", NULL, 0, testImage, 2));
     assert(rmdir(path) == 0);
     removeRoot(jb);
 }

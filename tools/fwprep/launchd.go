@@ -1413,7 +1413,7 @@ func jobCmd(args []string) (result error) {
 		}
 	}
 	if phoneRoot(*root) {
-		if err := syncTweakTargets(*root, *packages); err != nil {
+		if err := syncTweakTargets(*root); err != nil {
 			fmt.Fprintf(os.Stderr, "fwprep: cannot list what the tweaks ask for: %v\n", err)
 		}
 	}

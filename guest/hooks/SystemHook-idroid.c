@@ -158,7 +158,8 @@ static int idroidTweaksMayWantThis(const char *path, const char *name, const cha
     }
     int wanted = (strstr(path, ".appex/") || strstr(path, ".xpc/")) && !info
                      ? 1
-                     : idroidTweaksMayWant(text, root, name, info, infoLength);
+                     : idroidTweaksMayWant(text, root, name, info, infoLength,
+                                           _dyld_get_image_name, _dyld_image_count());
     free(owned);
     free(text);
     return wanted;

@@ -40,7 +40,7 @@ func TestTweakTargets(t *testing.T) {
 	}
 	check := func(what, want string) {
 		t.Helper()
-		if err := syncTweakTargets(root, true); err != nil {
+		if err := syncTweakTargets(root); err != nil {
 			t.Fatal(err)
 		}
 		got, err := os.ReadFile(filepath.Join(root, tweakTargetsPath))
@@ -66,12 +66,15 @@ func TestTweakTargets(t *testing.T) {
 	}
 	dirs := "dir %d /var/jb/usr/lib/TweakInject\ndir %d /var/jb/Library/MobileSubstrate/DynamicLibraries\n"
 	check("names alone", "v1\n"+dirs+"exe accountsd\nexe akd\nid com.apple.Preferences\nend\n")
-	// Every process with an interface has UIKit loaded, whatever it is.
+	// Any process may have UIKit loaded: the hook sees whether it has.
 	tweak("B", map[string]any{"Bundles": []string{"com.apple.uikit"}})
-	check("a framework", "v1\nall\n"+dirs+"exe accountsd\nexe akd\nid com.apple.Preferences\nid com.apple.uikit\nend\n")
+	check("a framework", "v1\n"+dirs+"exe accountsd\nexe akd\nid com.apple.Preferences\nid com.apple.uikit\nlib /UIKit.framework/UIKit\nend\n")
 	tweak("B", map[string]any{"Classes": []string{"NSObject"}})
 	check("another filter", "v1\nall\n"+dirs+"exe accountsd\nexe akd\nid com.apple.Preferences\nend\n")
-	if err := syncTweakTargets(root, false); err != nil {
+	if err := os.RemoveAll(jb); err != nil {
+		t.Fatal(err)
+	}
+	if err := syncTweakTargets(root); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := os.Stat(filepath.Join(root, tweakTargetsPath)); !os.IsNotExist(err) {

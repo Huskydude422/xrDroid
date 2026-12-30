@@ -19,7 +19,7 @@ import (
 // Executables, or Bundles, by the identifiers of anything the process has loaded.
 const (
 	tweakTargetsPath = "private/var/idroid/tweak-targets"
-	// The identifiers of the system's frameworks, which any process may have loaded.
+	// The system's frameworks by their identifiers, which any process may have loaded.
 	libraryIDsPath = "private/var/idroid/library-ids"
 )
 
@@ -27,19 +27,16 @@ var bootstrapRoots = []string{"/private/var/containers/Bundle/Application/.jbroo
 
 var tweakDirs = []string{"usr/lib/TweakInject", "Library/MobileSubstrate/DynamicLibraries"}
 
-// syncTweakTargets writes the list, or takes it away where tweaks are not to be loaded. Without
-// one every process loads the loader, as with a list that is not of the tweaks there now.
-func syncTweakTargets(root string, enable bool) error {
+// syncTweakTargets writes the list, or takes it away where there are no tweaks. Without one
+// every process loads the loader, as with a list that is not of the tweaks there now.
+func syncTweakTargets(root string) error {
 	path := filepath.Join(root, tweakTargetsPath)
-	if !enable {
-		if err := os.Remove(path); err != nil && !os.IsNotExist(err) {
-			return err
-		}
-		return nil
-	}
 	list, err := tweakTargets(root)
-	if err != nil {
-		return errors.Join(err, syncTweakTargets(root, false))
+	if err != nil || list == "" {
+		if e := os.Remove(path); e != nil && !os.IsNotExist(e) {
+			err = errors.Join(err, e)
+		}
+		return err
 	}
 	if have, err := os.ReadFile(path); err == nil && string(have) == list {
 		return nil
@@ -51,7 +48,7 @@ func syncTweakTargets(root string, enable bool) error {
 }
 
 func tweakTargets(root string) (string, error) {
-	var dirs, exes, ids []string
+	var dirs, exes, ids, libs []string
 	all := false
 	for _, jb := range bootstrapRoots {
 		host := jb
@@ -95,6 +92,9 @@ func tweakTargets(root string) (string, error) {
 			}
 		}
 	}
+	if len(dirs) == 0 && !all {
+		return "", nil
+	}
 	slices.Sort(ids)
 	ids = slices.Compact(ids)
 	slices.Sort(exes)
@@ -105,7 +105,9 @@ func tweakTargets(root string) (string, error) {
 			return "", err
 		}
 		for _, id := range ids {
-			all = all || libraries[strings.ToLower(id)]
+			if name := libraries[strings.ToLower(id)]; name != "" {
+				libs = append(libs, "/"+name+".framework/"+name)
+			}
 		}
 	}
 	var out strings.Builder
@@ -121,6 +123,9 @@ func tweakTargets(root string) (string, error) {
 	}
 	for _, i := range ids {
 		out.WriteString("id " + i + "\n")
+	}
+	for _, l := range libs {
+		out.WriteString("lib " + l + "\n")
 	}
 	out.WriteString("end\n")
 	return out.String(), nil
@@ -172,9 +177,9 @@ func tweakFilter(path string) (exes, ids []string, ok bool) {
 	return exes, ids, true
 }
 
-// libraryIDs returns the identifiers of the system's frameworks, in lower case. Thousands of
-// property lists are read for it once a firmware.
-func libraryIDs(root string) (map[string]bool, error) {
+// libraryIDs returns the names of the system's frameworks by their identifiers, in lower case.
+// Thousands of property lists are read for it once a firmware.
+func libraryIDs(root string) (map[string]string, error) {
 	raw, err := os.ReadFile(filepath.Join(root, "System/Library/CoreServices/SystemVersion.plist"))
 	if err != nil {
 		return nil, err
@@ -183,7 +188,7 @@ func libraryIDs(root string) (map[string]bool, error) {
 	if _, err := plist.Unmarshal(raw, &sv); err != nil {
 		return nil, err
 	}
-	head := "v1 " + sv.ProductBuildVersion
+	head := "v2 " + sv.ProductBuildVersion
 	path := filepath.Join(root, libraryIDsPath)
 	var lines []string
 	if have, err := os.ReadFile(path); err == nil {
@@ -203,7 +208,8 @@ func libraryIDs(root string) (map[string]bool, error) {
 				}
 				var b struct{ CFBundleIdentifier string }
 				if _, err := plist.Unmarshal(raw, &b); err == nil && b.CFBundleIdentifier != "" {
-					lines = append(lines, strings.ToLower(b.CFBundleIdentifier))
+					name := strings.TrimSuffix(filepath.Base(filepath.Dir(info)), ".framework")
+					lines = append(lines, strings.ToLower(b.CFBundleIdentifier)+"\t"+name)
 				}
 			}
 		}
@@ -217,9 +223,11 @@ func libraryIDs(root string) (map[string]bool, error) {
 			return nil, err
 		}
 	}
-	ids := make(map[string]bool, len(lines))
+	ids := make(map[string]string, len(lines))
 	for _, l := range lines[1:] {
-		ids[l] = true
+		if id, name, ok := strings.Cut(l, "\t"); ok {
+			ids[id] = name
+		}
 	}
 	return ids, nil
 }

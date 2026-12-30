@@ -7,6 +7,7 @@
 
 #include <fcntl.h>
 #include <limits.h>
+#include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -64,10 +65,28 @@ static inline int idroidTweakTargetsCurrent(const char *text, const char *root) 
     return 1;
 }
 
+// Whether the process has loaded a library whose path ends in one of the list's.
+static inline int idroidHasListedLibrary(const char *text, const char *(*image)(uint32_t), uint32_t count) {
+    for (const char *at = text; (at = strstr(at, "\nlib ")) != NULL;) {
+        at += 5;
+        const char *end = strchr(at, '\n');
+        const size_t length = end ? (size_t)(end - at) : strlen(at);
+        for (uint32_t i = 0; i < count; i++) {
+            const char *path = image(i);
+            const size_t size = path ? strlen(path) : 0;
+            if (size >= length && memcmp(path + size - length, at, length) == 0)
+                return 1;
+        }
+    }
+    return 0;
+}
+
 // 0 where no tweak in the list can be meant for the process: `name` is its program's, `info` its
-// Info.plist, or NULL if it has none. 1 otherwise, also for a list that says nothing.
+// Info.plist, or NULL if it has none, `image` its `count` libraries' paths. 1 otherwise, also for
+// a list that says nothing.
 static inline int idroidTweaksMayWant(const char *text, const char *root, const char *name,
-                                      const void *info, size_t infoLength) {
+                                      const void *info, size_t infoLength,
+                                      const char *(*image)(uint32_t), uint32_t count) {
     const size_t length = text ? strlen(text) : 0;
     if (length < 4 || strcmp(text + length - 4, "end\n") != 0 || strncmp(text, "v1\n", 3) != 0)
         return 1;
@@ -82,5 +101,5 @@ static inline int idroidTweaksMayWant(const char *text, const char *root, const 
         if (end > at && memmem(info, infoLength, at, (size_t)(end - at)))
             return 1;
     }
-    return 0;
+    return idroidHasListedLibrary(text, image, count);
 }
