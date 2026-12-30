@@ -73,7 +73,7 @@ STUBS = {
         class TorchLink { static void turnOff() {} }
         class HomeReady { static volatile boolean marker; static boolean isSince(Context c, long ms) { return marker; } }
         enum Device { PHONE, WATCH; static Device now = PHONE; static Device current(Context c) { return now; }
-            boolean iphone() { return this == PHONE; } }""",
+            boolean companion() { return this == PHONE; } }""",
 }
 
 KERNEL = r"""package dev.idroid.panel;

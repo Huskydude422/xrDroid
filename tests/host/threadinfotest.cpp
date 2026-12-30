@@ -507,6 +507,7 @@ bool entitlement(const char*, const char*, char*, size_t) { return false; }
 }  // namespace trap
 
 namespace loader {
+uint64_t g_exe_mh = 0;
 SharedCache g_cache{};
 struct CrashInfo { uint64_t addr; const char* name; };
 int crash_infos(CrashInfo*, int) { return 0; }
